@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pass Snow Tracker</title>
+<meta name="claude:search" content="A snowfall tracker and forecast for two ski areas at Snoqualmie Pass, Hyak at 2,800 ft and Alpental at 3,000 ft. It blends several weather models and the National Weather Service into daily snow totals, past and future, with the live WSDOT summit temperature and road report, the NWS forecasters' 72-hour outlook, an hourly rain-or-snow outlook, a model comparison table, a log of observed snowfall a last-refresh line showing how fresh the data is, links to live base-area webcams, the resort's Alpental snow report by elevation, and a simple week-ahead outlook with rain graded light, moderate or heavy and wind graded light, medium or intense. It also shows the NWAC avalanche danger, an Upper Alpental mid-to-top forecast, the best ski and snowshoe days, daylight and trail conditions, alerts for powder, heavy rain, wind and road closures, and which base areas are open each day. Similar to OpenSnow; a ski snow report and powder forecast dashboard.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a mountain forecaster's board: blunt numbers, quiet chrome.
+   IDEA: the ridge-top snow stake: every day a measured column of snow.
+   PICTURE: big daily snow columns, past two weeks into the next ten, with model spread whiskers.
+   COLOUR and TYPE: snow white, fir green ink, glacier blue snow, warning red rain; Barlow Condensed numbers.
+   LAYOUT: resort switch, headline totals, column chart, hourly rain/snow line, model table, reports log. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f5,#121314);--panel:light-dark(#fff,#1c1d1f);--ink:light-dark(#1c1d1f,#ececed);--mute:light-dark(#63666a,#9c9fa3);--line:light-dark(#dfe0e2,#2d2f32);--snow:light-dark(#1f6fd1,#5aa2ff);--snow2:light-dark(#9fc3ee,#2d5788);--rain:light-dark(#c9452c,#ff7a5c);--fir:light-dark(#2b2d30,#2b2d30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h2{font-size:26px;margin-bottom:6px;text-wrap:balance}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--snow);outline-offset:2px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+section.band{-webkit-touch-callout:none}
+body.static #logf,body.static #logmsg,body.static .obs button,body.static #keybox,body.static #sharebox{display:none!important}
+section.band.lifted{position:relative;z-index:5;outline:2px dashed var(--snow);outline-offset:-4px;border-radius:16px}
+section.band.lifted .card{box-shadow:0 14px 34px rgba(0,0,0,.28)}
+body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.flk{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;color:var(--snow);margin-right:.18em}
+.acc .flk,.alerts .flk,.upn .flk{color:#fff}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--fir);color:#eef5f1}
+.top .band{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding-bottom:22px}
+.top h1{font-size:clamp(34px,5vw,50px)}
+.top p{margin:4px 0 0;color:#c4c6c9}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:transparent;color:#eef5f1;border-color:#5a5d61}
+.seg button[aria-pressed=true]{background:#eef5f1;color:var(--fir);border-color:#eef5f1}
+.status{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;color:#c4c6c9}
+.status button{background:#eef5f1;color:#2b2d30;border:0}
+.fresh{flex-basis:100%;display:flex;gap:8px;align-items:center;margin:0!important;color:#dfeae5!important;font-size:15px}
+.fresh i{flex:none;width:10px;height:10px;border-radius:50%;background:#5bd28a}
+.fresh.old i{background:#ff7a5c}.fresh.old b{color:#ffb3a3}
+@media(max-width:600px){.top h1{font-size:34px}.seg{width:100%}.seg button{flex:1}.band #daily{height:300px}.band #hourly{height:220px}}
+</style>
+<header class="top"><div class="band">
+  <div><h1>Pass snow tracker</h1><p id="sub">Hyak 2,800 ft · Alpental 3,000 ft · Snoqualmie Pass, WA</p></div>
+  <div class="seg" role="group" aria-label="Resort">
+    <button id="r-hyak" aria-pressed="true">Hyak · 2,800 ft</button>
+  </div>
+  <div class="status"><span id="stamp">Loading the latest pull…</span><span id="act"></span></div>
+  <p class="fresh" id="fresh"><i></i><span id="freshtx">Checking when your computer last refreshed…</span></p>
+</div></header>
+<style>
+.alerts{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.alerts li{border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px;color:#fff}
+.alerts .more{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.alerts .snow{background:var(--snow)}.alerts .rain{background:var(--rain)}.alerts .wind{background:#59636a}
+.alerts .avy{background:#f7941e;color:#13261f}.alerts .road{background:#2b2f33}
+</style>
+<section class="band" id="alertsec" hidden style="padding-bottom:0"><ul class="alerts" id="alerts"></ul></section>
+<style>
+#live .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;align-items:center;padding-block:12px}
+@media(max-width:700px){#live .card{grid-template-columns:minmax(0,1fr)}}
+#live h2{font-size:20px;margin:0}
+#live .now .num{font-size:clamp(40px,6vw,56px)}
+#live #tspark{height:60px;margin-top:0}
+#live .kv{font-size:14px;margin:2px 0 0}
+</style>
+<section class="band" id="live"><div class="card">
+  <div>
+    <h2>Right now at the summit</h2>
+    <p class="mute small" style="margin:0">WSDOT, I-90 at 3,022 ft · checked every 5 minutes</p>
+    <div class="now"><div class="num" id="ltemp">—</div><div><div class="kv" id="lwx"></div><div class="kv mute small" id="ltime"></div></div></div>
+  </div>
+  <div>
+    <p class="kv" id="lroad"></p><p class="kv" id="lrest"></p>
+    <div class="fig" id="tspark"><svg id="tsvg"></svg></div>
+    <div id="keybox"></div>
+  </div>
+</div></section>
+
+<style>
+.live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;margin-bottom:18px}
+@media(max-width:860px){.live{grid-template-columns:minmax(0,1fr)}}
+.now{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
+.now .num{font-size:clamp(64px,9vw,96px);color:var(--ink)}
+.now .num.cold{color:var(--snow)}.now .num.warm{color:var(--rain)}
+.kv{font-size:15px;margin:6px 0 0}.kv b{font-weight:600}
+#tspark{height:90px;margin-top:8px}
+.fc{list-style:none;padding:0;margin:8px 0 0}.fc li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.fc b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:18px}
+.acc{display:inline-block;background:var(--snow);color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:600;margin-left:6px;vertical-align:2px}
+.fc li.rainy{border-left:4px solid var(--rain);padding-left:10px}.fc li.rainy b{color:var(--rain)}
+.rbad{display:inline-block;background:var(--rain);color:#fff;border-radius:6px;padding:0 7px;font:600 13px Barlow,sans-serif;margin-right:6px;vertical-align:2px}
+.rbad.light{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.wbad{display:inline-block;border-radius:6px;padding:0 7px;font:600 13px Barlow,sans-serif;margin:2px 6px 0 0;vertical-align:2px;color:var(--mute);border:1px solid var(--line)}
+.wbad.medium{border-color:var(--mute);color:var(--ink)}
+.wbad.intense{background:#59636a;border-color:#59636a;color:#fff}
+form.key{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}form.key input{flex:1;min-width:12em}
+</style>
+
+
+<style>
+.tots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tot{background:var(--panel);padding:14px 16px}
+.tot .num{font-size:clamp(38px,5vw,54px);color:var(--snow)}
+.tot .num small{font-size:.45em;color:var(--mute);margin-left:2px}
+.tot.past .num{color:var(--ink)}
+.tot .lab{font-size:14px;font-weight:600}.tot .rng{font-size:13px;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.verdict{font-size:18px;margin:14px 0 0;max-width:70ch}
+.verdict b{color:var(--rain)}
+</style>
+<section class="band" style="padding-top:0" id="week">
+  <div class="card">
+    <h2>The week ahead</h2>
+    <p class="mute small" style="margin:0">Each day runs 6 AM to 6 AM, the way the forecasters split Today and Tonight, so tonight’s snow is part of today’s tile. The big number is the forecast blend; the small line under it is the forecasters’ own range.</p>
+    <div class="wk" id="wk"></div>
+    <div class="wkey"><span><i class="bx" style="border-color:var(--snow)"></i>Powder day</span><span><i class="bx" style="border-color:#f5c518"></i>Bluebird day</span><span><i class="bx" style="border-color:var(--rain)"></i>Heavy rain</span><span><i class="bx" style="border-color:#7b858c"></i>High wind</span></div>
+    <div class="wkey"><span>Base areas open:</span><span><i class="dot" style="background:#2D617B">H</i>Hyak</span><span><i class="dot" style="background:#285E3E">S</i>Silver Fir</span><span><i class="dot" style="background:#003B87">C</i>Summit Central</span><span><i class="dot" style="background:#26A2BE">W</i>Summit West</span><span><i class="dot" style="background:#6a9cb5">A</i>Alpental</span></div>
+  </div>
+</section>
+<style>
+.sn{color:var(--snow)}
+.upn{background:var(--snow);color:#fff;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:15px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
+.ab{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0}
+.ad{border-radius:6px;padding:2px 8px;font-weight:600;font-size:14px;white-space:nowrap}
+.al{font-size:14px;color:var(--mute)}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.pick{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.pick .pk{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.pick .num{display:block;font-size:32px;color:var(--snow);margin:2px 0}
+.pick.h .num{color:var(--ink)}
+.sunrow{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:8px}
+.sunrow div{font-size:14px;color:var(--mute)}.sunrow b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:28px;color:var(--ink)}
+.trl{list-style:none;padding:0;margin:12px 0 0}.trl li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.lk a,#avy a{color:var(--snow)}
+</style>
+<section class="band" style="padding-top:0" id="bestsec"><div class="card"><h2>Best days this week</h2><div id="best"></div></div></section>
+<style>
+.hl{list-style:none;padding:0;margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:8px}
+.hl li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:15px;font-weight:600}
+.hl .ic{font-size:18px;line-height:1}
+.srn{border-top:1px solid var(--line);padding:8px 0}.srn summary{cursor:pointer;font-weight:600;min-height:32px}
+.srt{white-space:pre-line;font-size:15px;max-width:75ch;margin-top:6px}
+.sky{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--mute);margin-top:2px}.sky svg{width:20px;height:20px;flex:none}
+</style>
+<section class="band" style="padding-top:0" id="srsec"><div class="card">
+  <h2>Summit ski report</h2>
+  <p class="mute small" style="margin:0">The resort’s own written report, with the key points pulled out.</p>
+  <div id="srbox"></div>
+</div></section>
+
+<style>
+.op{display:inline-block;background:var(--snow);color:#fff;border-radius:6px;padding:1px 6px;font-weight:600;font-size:13px}
+.op.nt{background:#2f7d5b}
+.cl{color:var(--mute);font-size:13px}
+#hrs th{white-space:normal;text-align:center}#hrs td{text-align:center}#hrs td:first-child,#hrs th:first-child{text-align:left}
+</style>
+<section class="band" style="padding-top:0" id="hrsec"><div class="card">
+  <h2>Which base areas are open</h2>
+  <p class="mute small" style="margin:0" id="hrsup">The Summit’s published schedule for the next 10 days.</p>
+  <div class="scroll"><table id="hrs"></table></div>
+  <p class="small mute" style="margin:8px 0 0"><span class="op">Blue</span> open in the day · <span class="op nt">Green</span> open into the night. Hours change without notice: <a href="https://www.summitatsnoqualmie.com/hours" target="_blank" rel="noopener" style="color:var(--snow)">check the Summit’s calendar</a> before driving up.</p>
+</div></section>
+<section class="band" style="padding-top:0" id="camsec"><div class="card">
+  <h2>Base-area webcams</h2>
+  <p class="mute small" style="margin:0">Live streams from The Summit at Snoqualmie. Each opens in a new tab.</p>
+  <div class="camrow">
+    <a href="https://camstreamer.com/embed/QOEw0n5iYoDuo29nGI2ROCZhB3nwB2KSF5jEPy99" target="_blank" rel="noopener">Silver Fir<span>Base area · live</span></a>
+    <a href="https://camstreamer.com/embed/fd40qLVRwed5kxqpbDiphgPpYnRZRoEP9bCGBE20" target="_blank" rel="noopener">Summit Central<span>Base area · live</span></a>
+    <a href="https://camstreamer.com/embed/NGuSbRSJyOJLLfafRPZsW8AR5KwumAsKQehw7Gwy" target="_blank" rel="noopener">Alpental<span>Base area · live</span></a>
+  </div>
+</div></section>
+<section class="band" style="padding-top:0" id="upsec"><div class="card">
+  <h2>Upper Alpental: 4,000 to 5,400 ft</h2>
+  <p class="mute small" style="margin:0">Mid-mountain to the top, against the base. Each elevation gets its own forecast, averaged from ECMWF, NOAA NBM and GFS.</p>
+  <p class="upn" id="upnote" hidden></p>
+  <div class="scroll"><table id="upper"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="card">
+  <h2>Daylight and trail conditions</h2><div id="dayl"></div>
+</div></section>
+<section class="band" style="padding-top:0" id="avysec"><div class="card"><h2>Avalanche danger</h2><div id="avy"></div></div></section>
+<style>
+.cams{padding-top:0;padding-bottom:0}
+.camrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.camrow a{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 16px;border-radius:12px;background:var(--fir);color:#eef5f1;text-decoration:none;font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:600;line-height:1.1}
+.camrow a span{font-family:Barlow,sans-serif;font-size:13px;font-weight:500;color:#c4c6c9}
+.camrow a:focus-visible{outline:3px solid var(--snow);outline-offset:2px}
+.rpt{margin-top:12px}.rpt a{color:var(--snow)}
+</style>
+<section class="band cams" id="cams">
+  <div class="card rpt">
+    <h2>Alpental snow report</h2>
+    <p class="mute small" style="margin:0" id="rptup">The resort’s own numbers. They load after the desktop app’s next check.</p>
+    <p class="kv" id="lifts"></p>
+    <div class="scroll"><table id="rpt"></table></div>
+    <p class="small" style="margin:10px 0 0"><a href="https://www.summitatsnoqualmie.com/alpental/mountain-report" target="_blank" rel="noopener">Alpental mountain report</a> · <a href="https://www.summitatsnoqualmie.com/conditions" target="_blank" rel="noopener">Summit mountain report</a></p>
+  </div>
+</section>
+<section class="band" id="totals">
+  <div class="tots" id="tots"></div>
+  <p class="verdict" id="verdict"></p>
+  <div class="ctrl">
+    <label for="mode" class="small mute">Forecast built from</label>
+    <select id="mode"></select>
+    <label for="span" class="small mute">Days ahead</label>
+    <select id="span"><option value="10">10</option><option value="16">16</option></select>
+  </div>
+</section>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px clamp(12px,2vw,22px)}
+#daily{height:360px}#hourly{height:260px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+svg text{font:12px Barlow,sans-serif;fill:var(--mute)}svg .v{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;display:none;z-index:2}
+</style>
+<section class="band" style="padding-top:0">
+  <div class="card">
+    <h2>Daily snowfall</h2>
+    <p class="mute small" style="margin:0">Last 14 days and the days ahead. Columns are the forecast blend; whiskers show the lowest and highest model.</p>
+    <div class="fig" id="daily"><svg id="dsvg"></svg><div class="tip" id="dtip"></div></div>
+    <div class="legend"><span><i style="background:var(--snow2)"></i>Modelled (past)</span><span><i style="background:var(--snow)"></i>Forecast</span><span><i style="background:var(--ink);transform:rotate(45deg) scale(.7)"></i>Your reported snow</span><span><i style="background:var(--rain)"></i>Rain (liquid, in)</span></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="card">
+    <h2>Next 72 hours: snow or rain?</h2>
+    <p class="mute small" style="margin:0">Hourly snowfall, and the snow level (about 1,000 ft below the freezing level) against the base elevation. When the line climbs above the dashed base line, expect rain. Red-shaded hours are when the models have rain falling.</p>
+    <p class="rainnote" id="rainnote" hidden></p>
+    <div class="fig" id="hourly"><svg id="hsvg"></svg><div class="tip" id="htip"></div></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0" id="fcsec"><div class="card">
+  <h2 id="fch">Forecasters' next 72 hours</h2>
+  <p class="mute small" style="margin:0" id="fcsub">The NWS Seattle forecast shown on WSDOT's pass page.</p>
+  <ul class="fc" id="fc"></ul>
+</div></section>
+<style>
+.rainnote{background:var(--rain);color:#fff;border-radius:10px;padding:10px 14px;margin:10px 0 4px;font-size:15px}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.wd{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.wd .dn{font-weight:600}
+.wd .num{font-size:34px;color:var(--snow)}
+.wd .num small{font-size:.5em;color:var(--mute);margin-left:2px}
+.wd .wx{font-size:14px;font-weight:600}
+.wd .rn{font-weight:600;font-size:14px;color:var(--mute)}.wd .rn.mod{color:var(--rain)}.wd .rn.heavy{color:#fff;background:var(--rain);border-radius:6px;padding:1px 6px;display:inline-block}
+.rainnote.soft{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.wd.wet{border-color:var(--rain);box-shadow:inset 0 0 0 2px var(--rain)}
+.wd.good{border-color:#2f9e5b;box-shadow:inset 0 0 0 2px #2f9e5b}
+.wd.good.pow{border-color:var(--snow);box-shadow:inset 0 0 0 2px var(--snow)}
+.wd.windy{border-color:#7b858c;box-shadow:inset 0 0 0 2px #7b858c}
+.gtag.pow{background:var(--snow)!important}.gtag.pow .flk{color:#fff}
+.gtag.sun{background:#f5c518!important;color:#2b2d30!important}
+.bird{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.3em;margin-left:3px}
+.wd.good:not(.pow){border-color:#f5c518;box-shadow:inset 0 0 0 2px #f5c518}
+.sunic{display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-right:3px;color:#b36b00}
+.gtag{display:inline-block;background:#2f9e5b;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-bottom:4px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 12px Barlow,sans-serif;border:2px solid transparent;flex:none}
+.dot.tbd{background:transparent;color:var(--ink)}
+.wkey{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute);align-items:center}
+.wkey>span{display:inline-flex;align-items:center;gap:5px}
+.wkey .bx{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid}
+.wkey .dot{width:20px;height:20px;font-size:11px}
+.wd .sm{font-size:13px;color:var(--mute)}
+.wd .nwsr{font-size:13px;font-weight:600;color:var(--mute)}
+.wd .tmp{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:600;margin-top:6px;line-height:1.1}.wd .tmp .lo{color:var(--mute)}
+.wd .slv{font-size:15px;font-weight:600;margin-top:2px}
+</style>
+
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.blend td{font-weight:700;color:var(--snow)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+form.log{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+form.log input{width:9em}form.log input[type=text]{flex:1;min-width:8em}
+.obs{list-style:none;padding:0;margin:0}.obs li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.obs button{min-height:36px;padding:0 10px;font-size:14px}
+</style>
+<section class="band two" style="padding-top:0">
+  <div class="card">
+    <h2>Model by model</h2>
+    <p class="mute small" style="margin:0 0 6px">Inches of snow at this elevation. Weight is each model's share of the blend.</p>
+    <div class="scroll"><table id="mt"></table></div>
+  </div>
+  <div class="card">
+    <h2>Snow reports</h2>
+    <p class="mute small" style="margin:0">Log what actually fell (24-hour new snow). After 5 reports, “Best vs. your reports” weights each model by how close it came.</p>
+    <form class="log" id="logf">
+      <input type="date" id="ld" aria-label="Date" required>
+      <input type="number" id="li" step="0.5" min="0" max="60" placeholder="Inches" aria-label="Inches" required>
+      <input type="text" id="ln" placeholder="Note (optional)" aria-label="Note" maxlength="80">
+      <button type="submit">Save</button>
+    </form>
+    <p class="small mute" id="logmsg"></p>
+    <ul class="obs" id="obs"></ul>
+  </div>
+</section>
+
+<style>
+.src{font-size:14px;color:var(--mute);max-width:80ch}.src a{color:var(--snow)}
+footer{border-top:1px solid var(--line)}
+</style>
+<footer class="band src" id="sources">
+  <div id="sharebox" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;color:var(--ink)"><h3 style="margin:0 0 4px">Public website</h3><p class="small mute" style="margin:0">Publishes a read-only copy of this page to GitHub Pages, updated each time this app refreshes. The access code stays on this computer.</p><form id="ghf" onsubmit="return false" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><input id="ghrepo" placeholder="username/pass-snow" aria-label="GitHub repository" style="flex:1;min-width:12em"><input id="ghtok" type="password" placeholder="GitHub access code" aria-label="GitHub access code" autocomplete="off" style="flex:1;min-width:12em"><button type="submit">Save and publish</button></form><p class="small" id="ghst" style="margin:6px 0 0">Set this up in the Pass Snow Tracker desktop app: open it, press Refresh now and allow access, then fill in the two boxes.</p></div>
+  <p class="small" style="color:var(--ink)">Press and hold any section, then drag it up or down to rearrange the page. Your layout is saved on this device. <button id="resetlay" type="button" style="min-height:36px;font-size:14px;margin-left:6px">Reset layout</button></p>
+  <h2 style="color:var(--ink)">Where the numbers come from</h2>
+  <p>Hourly temperature, precipitation and freezing level from seven models through Open-Meteo, each run for this exact spot and elevation: ECMWF IFS, NOAA's National Blend of Models (NBM), Canadian GEM, German ICON, UK Met Office, NOAA GFS and, for the first 48 hours, the HRRR. The National Weather Service's own gridpoint snowfall (the Seattle forecasters' numbers) is added as an eighth line. The summit temperature, weather and road report come from WSDOT's Traveler Information API. Snow depth at Stampede Pass SNOTEL (3,850 ft) is shown for reference.</p>
+  <p>Snow is worked out from each model's precipitation: rain and snow split between 0.5 °C and 2.5 °C, and a snow-to-liquid ratio that runs from about 9:1 in wet Cascade snow up to 16:1 in cold storms. The smart blend leans on ECMWF and NBM, the two with the best track record for Cascade precipitation, gives HRRR heavy weight in its first two days, and treats GFS lightly. “Past” columns are the models' own first-hours forecasts, not measurements, so your reports are the ground truth.</p>
+  <p>Check against the stake: <a href="https://nwac.us/data-portal/location/snoqualmie-pass/">NWAC Snoqualmie Pass telemetry</a> · <a href="https://forecast.weather.gov/MapClick.php?lat=47.42&lon=-121.41">NWS point forecast</a> · <a href="https://open-meteo.com/">Open-Meteo</a></p>
+  <p id="snotel"></p>
+</footer>
+
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json"}</script>
+<script id="app">
+{
+const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
+const MODELS=[
+ {k:'ecmwf',id:'ecmwf_ifs025',label:'ECMWF IFS',w:3},
+ {k:'nbm',id:'ncep_nbm_conus',label:'NOAA NBM',w:2.5},
+ {k:'hrrr',id:'gfs_hrrr',label:'HRRR (48 h)',w:2.5,short:2},
+ {k:'nws',label:'NWS forecasters',w:2,future:true},
+ {k:'gem',id:'gem_seamless',label:'Canadian GEM',w:1.5},
+ {k:'icon',id:'icon_seamless',label:'German ICON',w:1.2},
+ {k:'ukmo',id:'ukmo_seamless',label:'UK Met Office',w:1.2},
+ {k:'gfs',id:'gfs_seamless',label:'NOAA GFS',w:1}];
+const TZ='America/Los_Angeles',UA='PassSnowTracker/1.0 (terralitedesign@gmail.com)';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dfmt=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const hfmt=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'});
+const localDate=d=>dfmt.format(d);
+const localHourKey=d=>localDate(d)+'T'+hfmt.format(d).padStart(2,'0')+':00';
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const dow=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
+const md=s=>{const d=new Date(s+'T12:00:00');return (d.getMonth()+1)+'/'+d.getDate()};
+const r2=x=>x==null||!isFinite(x)?null:Math.round(x*100)/100;
+const f1=x=>x==null?'—':(Math.round(x*10)/10).toFixed(1);
+const BIRD='<svg class="bird" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 20l2.6-2.7C4.4 16.3 4 15.2 4 14c0-4 3.1-7 7-7 3.5 0 6.2 2.6 6.2 6.1 0 3.8-3.1 6.4-7.2 6.4z" fill="#2f7fe0"/><path d="M7.2 13.6c2-.5 4.3.2 5.9 1.9-2.2 1.1-4.8 1-6.6-.4z" fill="#1a56a8"/><path d="M16.6 9.6l4.4-1.3-3.6 3z" fill="#f0a020"/><circle cx="13.3" cy="10.3" r="1.05" fill="#fff"/><circle cx="13.5" cy="10.3" r=".55" fill="#13161a"/></svg>';
+const FLAKE='<svg class="flk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.6l3 2.4 3-2.4M9 20.4l3-2.4 3 2.4M2.7 10.6l3.7-.5-1.4-3.5M21.3 13.4l-3.7.5 1.4 3.5M2.7 13.4l3.7.5-1.4 3.5M21.3 10.6l-3.7-.5 1.4-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let snap=null,resort='hyak',obs=[],db=null,D=null,busy=false;
+try{resort='hyak';const c=localStorage.getItem('ps_snap');if(c)snap=JSON.parse(c)}catch(e){}
+
+/* ---------- physics: precipitation to snow ---------- */
+const frac=T=>T<=0.5?1:T>=2.5?0:(2.5-T)/2;
+const slr=T=>T>-1?9:T>-4?11:T>-8?13:T>-13?16:13;
+
+function processModel(j){
+  const h=j.hourly,days={},hr={t:[],s:[],T:[],fz:[],r:[]};
+  const now=localHourKey(new Date()),i0=h.time.indexOf(now);
+  h.time.forEach((t,i)=>{
+    const T=h.temperature_2m[i],P=h.precipitation[i];if(T==null||P==null)return;
+    const fz=h.freezing_level_height?h.freezing_level_height[i]:null;
+    const s=P/25.4*slr(T)*frac(T),rain=P/25.4*(1-frac(T)),d=+t.slice(11,13)<6?addDays(t.slice(0,10),-1):t.slice(0,10),tf=T*9/5+32;
+    const o=days[d]||(days[d]={s:0,p:0,r:0,tx:-99,tn:99,fz:null,n:0});
+    const cc=h.cloud_cover?h.cloud_cover[i]:null,hh=+t.slice(11,13);if(cc!=null&&hh>=9&&hh<=16){o.cs=(o.cs||0)+cc;o.cn=(o.cn||0)+1}
+    const ws=h.wind_speed_10m?h.wind_speed_10m[i]:null,wg=h.wind_gusts_10m?h.wind_gusts_10m[i]:null;if(ws!=null)o.w=Math.max(o.w||0,ws);if(wg!=null)o.g=Math.max(o.g||0,wg);
+    o.s+=s;o.p+=P/25.4;o.r+=rain;o.tx=Math.max(o.tx,tf);o.tn=Math.min(o.tn,tf);o.n++;
+    if(fz!=null)o.fz=o.fz==null?fz*3.281:Math.min(o.fz,fz*3.281);
+    if(i0>=0&&i>=i0-24&&i<i0+72){hr.t.push(t);hr.s.push(r2(s));hr.r.push(r2(rain));hr.T.push(r2(tf));hr.fz.push(fz==null?null:Math.round(fz*3.281))}
+  });
+  for(const d in days){const o=days[d];if(o.n<20){delete days[d];continue}o.cc=o.cn?Math.round(o.cs/o.cn):null;delete o.cs;delete o.cn;for(const k of['s','p','r','tx','tn','fz','w','g'])o[k]=r2(o[k]);delete o.n}
+  return {days,hr};
+}
+function processNWS(j){
+  const days={},hr={t:[],s:[]},hmap={};
+  for(const v of (j.properties.snowfallAmount||{}).values||[]){
+    const [st,dur]=v.validTime.split('/');const m=dur.match(/P(?:(\d+)D)?T?(?:(\d+)H)?/);
+    const hrs=(+(m[1]||0))*24+(+(m[2]||0))||1,per=(v.value||0)/25.4/hrs;
+    for(let k=0;k<hrs;k++){const t=new Date(Date.parse(st)+k*3600e3),d=localDate(new Date(t.getTime()-6*3600e3));
+      (days[d]||(days[d]={s:0})).s+=per;const hk=localHourKey(t);hmap[hk]=(hmap[hk]||0)+per}}
+  for(const d in days)days[d].s=r2(days[d].s);
+  return {days,hmap};
+}
+
+/* ---------- desktop fetch ---------- */
+let cSlots=0;const cWait=[];
+const cAcq=()=>cSlots<3?(cSlots++,Promise.resolve()):new Promise(r=>cWait.push(r));
+const cRel=()=>{const n=cWait.shift();if(n)n();else cSlots--};
+async function curl(url,tmp,name){
+  const f=tmp+'/passsnow_'+name+'.json';
+  for(let k=0;;k++){
+    await cAcq();let j;
+    try{const r=await D.childProcess.exec('curl -sL --max-time 45 -A "'+UA+'" -o "'+f+'" "'+url+'"',{timeout:60000});
+      if(r.code!==0)throw new Error('curl exit '+r.code);j=JSON.parse(await D.fs.readFile(f,'utf8'))}
+    finally{cRel()}
+    if(j&&j.error){if(k<4&&/too many|concurrent|limit/i.test(j.reason||'')){await new Promise(r=>setTimeout(r,3000*(k+1)));continue}throw new Error(j.reason||'error')}
+    return j;
+  }
+}
+async function pull(){
+  if(busy||!D)return;busy=true;setAct('Pulling models…');
+  try{
+    const tmp=await D.os.tmpdir(),out={at:new Date().toISOString(),res:{},errors:[]};
+    const season=(()=>{const t=localDate(new Date()),y=+t.slice(0,4),m=+t.slice(5,7);return (m>=8?y:y-1)+'-10-01'})();
+    await Promise.all(Object.entries(RES).map(async([rk,R])=>{
+      const el=Math.round(R.ft/3.281),rd=out.res[rk]={m:{},hr:{}};
+      await Promise.all(MODELS.filter(m=>m.id).map(async m=>{
+        const url='https://api.open-meteo.com/v1/forecast?latitude='+R.lat+'&longitude='+R.lon+'&elevation='+el+'&hourly=temperature_2m,precipitation,freezing_level_height,wind_speed_10m,wind_gusts_10m,cloud_cover&wind_speed_unit=mph&models='+m.id+'&past_days=92&forecast_days=16&timezone='+encodeURIComponent(TZ);
+        try{const p=processModel(await curl(url,tmp,rk+'_'+m.k));
+          for(const d in p.days)if(d<season)delete p.days[d];
+          if(Object.keys(p.days).length){rd.m[m.k]=p.days;rd.hr[m.k]=p.hr}}
+        catch(e){out.errors.push(R.name+' '+m.label+': '+e.message)}
+      }));
+      try{const pt=await curl('https://api.weather.gov/points/'+R.lat+','+R.lon,tmp,rk+'_pt');
+        const n=processNWS(await curl(pt.properties.forecastGridData,tmp,rk+'_grid'));
+        rd.m.nws=n.days;const base=rd.hr.ecmwf||Object.values(rd.hr)[0];
+        if(base)rd.hr.nws={t:base.t,s:base.t.map(t=>n.hmap[t]==null?null:r2(n.hmap[t])),T:[],fz:[]};}
+      catch(e){out.errors.push(R.name+' NWS: '+e.message)}
+    }));
+    try{const b=addDays(localDate(new Date()),-45),e=localDate(new Date());
+      const s=await curl('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=791:WA:SNTL&elements=SNWD&duration=DAILY&beginDate='+b+'&endDate='+e,tmp,'snotel');
+      const vals=s[0].data[0].values;out.snotel={name:'Stampede Pass SNOTEL (3,850 ft)',d:{}};
+      for(const v of vals)if(v.value!=null)out.snotel.d[v.date.slice(0,10)]=v.value;}
+    catch(e){out.errors.push('SNOTEL: '+e.message)}
+    await Promise.all(Object.entries(RES).map(async([rk,R])=>{try{
+      const pt=await curl('https://api.weather.gov/points/'+R.lat+','+R.lon,tmp,rk+'_pt2');
+      const fc=await curl(pt.properties.forecast,tmp,rk+'_fc');
+      out.res[rk].fc=fc.properties.periods.slice(0,6).map(p=>({name:p.name,t:p.temperature,txt:p.detailedForecast,start:p.startTime}));
+    }catch(e){out.errors.push(R.name+' NWS text: '+e.message)}}));
+    await pullExtras(out,tmp);
+    if(!Object.keys(out.res.hyak.m).length&&!Object.keys(out.res.alpental.m).length)throw new Error(out.errors[0]||'no data');
+    snap=out;try{localStorage.setItem('ps_snap',JSON.stringify(out))}catch(e){}
+    render();
+    notifyAlerts();pushData();if(db)await db.doc('snapshot/latest').set(out).catch(e=>console.error(e));
+    setAct(out.errors.length?out.errors.length+' source(s) skipped':'');
+  }catch(e){setAct('Pull failed: '+e.message)}
+  busy=false;
+}
+
+/* ---------- blending ---------- */
+function weights(rk){
+  const mode=$('mode').value||'smart',w={};
+  if(mode==='smart'||mode==='nwsfirst')MODELS.forEach(m=>w[m.k]=m.w);
+  else if(mode==='equal')MODELS.forEach(m=>w[m.k]=1);
+  else if(mode==='auto'){const a=accuracy(rk);MODELS.forEach(m=>w[m.k]=a[m.k]?1/Math.pow(a[m.k].mae+0.3,2):0)}
+  else MODELS.forEach(m=>w[m.k]=m.k===mode?1:0);
+  return w;
+}
+function dayBlend(rk,d,w,today){
+  const rd=snap.res[rk];let sw=0,sum=0,mn=Infinity,mx=-Infinity,rain=0,rw=0;const ahead=(new Date(d)-new Date(today))/864e5;
+  for(const m of MODELS){const v=rd.m[m.k]&&rd.m[m.k][d];if(!v||v.s==null)continue;
+    if(m.short&&ahead>m.short)continue;if(m.future&&ahead<0)continue;
+    mn=Math.min(mn,v.s);mx=Math.max(mx,v.s);if(!w[m.k])continue;sw+=w[m.k];sum+=w[m.k]*v.s;
+    if(v.r!=null){rain+=w[m.k]*v.r;rw+=w[m.k]}}
+  if(!sw)return null;const out={s:sum/sw,min:mn,max:mx,r:rw?rain/rw:0};
+  const nv=rd.m.nws&&rd.m.nws[d];if($('mode').value==='nwsfirst'&&ahead>=0&&ahead<3&&nv&&nv.s!=null){out.s=nv.s;out.nws=1}
+  return out;
+}
+function hourBlend(rk,w){
+  const hr=snap.res[rk].hr,base=hr.ecmwf||Object.values(hr)[0];if(!base)return [];
+  return base.t.map((t,i)=>{let sw=0,s=0,fz=0,fw=0,T=0,tw=0,r=0,rw=0;const ahead=(new Date(t)-new Date())/864e5;
+    for(const m of MODELS){const h=hr[m.k];if(!h)continue;const j=h.t.indexOf(t);if(j<0)continue;
+      if(m.short&&ahead>m.short)continue;const wk=w[m.k]||0;
+      if(h.s[j]!=null&&wk){sw+=wk;s+=wk*h.s[j]}if(h.r&&h.r[j]!=null&&wk){rw+=wk;r+=wk*h.r[j]}
+      if(h.fz[j]!=null){fz+=(m.w)*h.fz[j];fw+=m.w}if(h.T[j]!=null){T+=m.w*h.T[j];tw+=m.w}}
+    const nh=hr.nws&&hr.nws.t.indexOf(t);if($('mode').value==='nwsfirst'&&ahead<3&&nh>=0&&hr.nws.s[nh]!=null){s=hr.nws.s[nh];sw=1}
+    return {t,s:sw?s/sw:0,r:rw?r/rw:0,fz:fw?fz/fw:null,T:tw?T/tw:null}});
+}
+function accuracy(rk){
+  const out={},mine=obs.filter(o=>o.resort===rk);
+  for(const m of MODELS){const d=snap&&snap.res[rk].m[m.k];if(!d)continue;let e=0,n=0,b=0;
+    for(const o of mine){const v=d[o.date];if(v&&v.s!=null){e+=Math.abs(v.s-o.inches);b+=v.s-o.inches;n++}}
+    if(n)out[m.k]={mae:e/n,bias:b/n,n}}
+  return out;
+}
+
+/* ---------- render ---------- */
+function setAct(t){$('act').textContent=t}
+function buildModeSel(){
+  const n=obs.filter(o=>o.resort===resort).length,cur=$('mode').value||(()=>{try{return localStorage.getItem('ps_mode')}catch(e){}})()||'nwsfirst';
+  const opts=[['nwsfirst','NWS forecasters first 72 h, then blend'],['smart','Smart model blend'],['equal','Equal-weight average'],['auto','Best vs. your reports'+(n<5?' (needs 5)':'')]].concat(MODELS.map(m=>[m.k,m.label+' only']));
+  $('mode').innerHTML=opts.map(([v,l])=>'<option value="'+v+'"'+(v==='auto'&&n<5?' disabled':'')+'>'+esc(l)+'</option>').join('');
+  $('mode').value=(cur==='auto'&&n<5)?'smart':cur;
+}
+function render(){
+  for(const k in RES)if($('r-'+k))$('r-'+k).setAttribute('aria-pressed',k===resort);
+  buildModeSel();
+  if(!snap){$('tots').innerHTML='<div class="tot"><div class="lab">No forecast pulled yet</div><div class="rng">Open this in its desktop app once to load the models.</div></div>';renderFresh();return}
+  const when=new Date(snap.at);$('stamp').textContent='Models pulled '+when.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});
+  const today=localDate(new Date()),w=weights(resort),span=+$('span').value;
+  const sumDays=(a,b)=>{let s=0,lo=0,hi=0,any=false;for(let i=a;i<=b;i++){const x=dayBlend(resort,addDays(today,i),w,today);if(x){s+=x.s;lo+=x.min;hi+=x.max;any=true}}return any?{s,lo,hi}:null};
+  const hb=hourBlend(resort,w),nowK=localHourKey(new Date()),i0=Math.max(0,hb.findIndex(h=>h.t===nowK));
+  const n24=hb.slice(i0,i0+24).reduce((a,h)=>a+h.s,0),p24=hb.slice(Math.max(0,i0-24),i0).reduce((a,h)=>a+h.s,0);
+  const nx5=sumDays(0,4),d610=sumDays(5,9),p7=sumDays(-7,-1);
+  const season=(()=>{let s=0;const ms=Object.values(snap.res[resort].m);const all=new Set();ms.forEach(m=>Object.keys(m).forEach(d=>all.add(d)));
+    for(const d of all)if(d<today){const o=obs.find(o=>o.resort===resort&&o.date===d);const x=o?{s:o.inches}:dayBlend(resort,d,w,today);if(x)s+=x.s}return s})();
+  const T=(lab,v,rng,past)=>'<div class="tot'+(past?' past':'')+'"><div class="lab">'+lab+'</div><div class="num">'+FLAKE+f1(v)+'<small>in</small></div><div class="rng">'+rng+'</div></div>';
+  $('tots').innerHTML=T('Next 24 hours',n24,$('mode').value==='nwsfirst'?'NWS forecasters':'From the hourly blend')+T('Next 5 days',nx5&&nx5.s,nx5?'Models: '+f1(nx5.lo)+'–'+f1(nx5.hi)+' in':'')+T('Days 6–10',d610&&d610.s,d610?'Models: '+f1(d610.lo)+'–'+f1(d610.hi)+' in':'')
+   +T('Last 24 hours',p24,'Modelled',1)+T('Last 7 days',p7&&p7.s,'Modelled',1)+T('Season since Oct 1',season,'Your reports where logged, else modelled',1);
+  // verdict: rain risk in next 72h
+  const el=RES[resort].ft,wet=hb.slice(i0,i0+72).filter(h=>h.fz!=null&&h.fz-1000>el+200&&h.s<0.05);
+  const precipRain=(()=>{let r=0;for(let i=0;i<3;i++){const x=dayBlend(resort,addDays(today,i),w,today);if(x)r+=x.r}return r})();
+  $('verdict').innerHTML=FLAKE+esc(RES[resort].name+' at '+el.toLocaleString()+' ft: ')+(nx5&&nx5.s>=12?'a big stretch, about '+f1(nx5.s)+' in over five days.':nx5&&nx5.s>=4?'measurable snow ahead, about '+f1(nx5.s)+' in over five days.':'a quiet stretch, '+f1(nx5?nx5.s:0)+' in over five days.')
+    +(precipRain>=0.25?' <b>Rain risk:</b> about '+f1(precipRain)+' in of liquid may fall as rain in the next three days.':'');
+  lastTot={n24,nx5:nx5?nx5.s:null};renderFresh();setTray();
+  renderFC();drawDaily(today,w,span);drawHourly(hb.slice(i0,i0+72));drawTable(today,w);renderWeek(today,w);renderHours(today);renderUpper(today);renderAvy();renderBest(today,w);renderDay(today);renderAlerts(today);
+  const st=snap.snotel;if(st){const ds=Object.keys(st.d).sort(),last=ds[ds.length-1];$('snotel').textContent=st.name+': '+st.d[last]+' in on the ground ('+md(last)+'); '+(ds.length>7?(st.d[last]-st.d[ds[ds.length-8]]>=0?'+':'')+(st.d[last]-st.d[ds[ds.length-8]])+' in over the past week.':'')}
+}
+let dRO,hRO;
+function drawDaily(today,w,span){
+  const s=$('dsvg'),tip=$('dtip');
+  const days=[];for(let i=-14;i<span;i++){const d=addDays(today,i),x=dayBlend(resort,d,w,today),o=obs.find(o=>o.resort===resort&&o.date===d);days.push({d,x,o,past:i<0})}
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,pl=30,pr=6,pt=18,pb=44,n=days.length,bw=(W-pl-pr)/n;
+    const top=Math.max(6,...days.map(e=>Math.max(e.x?e.x.max:0,e.o?e.o.inches:0)));const y=v=>pt+(H-pt-pb)*(1-v/top);
+    const step=top>24?6:top>12?4:2;let g='';
+    for(let v=0;v<=top;v+=step)g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+    const ti=days.findIndex(e=>e.d===today),tx=pl+ti*bw;g+='<line x1="'+tx+'" x2="'+tx+'" y1="'+(pt-12)+'" y2="'+(H-pb+4)+'" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="'+(tx+4)+'" y="'+(pt-4)+'" class="v">Today</text>';
+    days.forEach((e,i)=>{const x0=pl+i*bw,cx=x0+bw/2,bwid=Math.max(2,bw*0.68);
+      if(e.x){const h=y(0)-y(e.x.s);g+='<rect data-i="'+i+'" x="'+(cx-bwid/2)+'" y="'+y(e.x.s)+'" width="'+bwid+'" height="'+Math.max(0,h)+'" rx="2" fill="var('+(e.past?'--snow2':'--snow')+')"/>';
+        if(!e.past&&e.x.max>e.x.min)g+='<line x1="'+cx+'" x2="'+cx+'" y1="'+y(e.x.max)+'" y2="'+y(e.x.min)+'" stroke="var(--ink)" stroke-width="1.3" opacity=".55"/>';
+        if(e.x.r>=0.1){const rh=Math.min(10,e.x.r*8);g+='<rect x="'+(cx-bwid/2)+'" y="'+(y(0)+2)+'" width="'+bwid+'" height="'+rh+'" fill="var(--rain)" opacity=".8"/>'}
+        if(bw>=24&&e.x.s>=0.5)g+='<text class="v" x="'+cx+'" y="'+(y(e.past?e.x.s:e.x.max)-5)+'" text-anchor="middle">'+Math.round(e.x.s)+'</text>'}
+      if(e.o){const oy=y(e.o.inches);g+='<rect x="'+(cx-5)+'" y="'+(oy-5)+'" width="10" height="10" transform="rotate(45 '+cx+' '+oy+')" fill="var(--ink)"/>'}
+      const every=W<520?3:bw<26?2:1;if(i%every===0)g+='<text x="'+cx+'" y="'+(H-pb+26)+'" text-anchor="middle">'+dow(e.d).slice(0,W<520?1:3)+'</text><text x="'+cx+'" y="'+(H-pb+40)+'" text-anchor="middle">'+md(e.d)+'</text>';
+      g+='<rect data-i="'+i+'" x="'+x0+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="transparent"/>'});
+    s.innerHTML=g;
+    s.onmousemove=ev=>{const i=ev.target.dataset&&ev.target.dataset.i;if(i==null){tip.style.display='none';return}const e=days[+i];
+      tip.textContent=dow(e.d)+' '+md(e.d)+': '+(e.x?f1(e.x.s)+' in'+(e.past?' modelled':' forecast, models '+f1(e.x.min)+'–'+f1(e.x.max))+(e.x.r>=0.1?', '+f1(e.x.r)+' in rain':''):'no data')+(e.o?' · reported '+e.o.inches+' in':'');
+      tip.style.display='block';const b=s.getBoundingClientRect();tip.style.left=Math.min(ev.clientX-b.left+10,W-tip.offsetWidth)+'px';tip.style.top=Math.max(0,ev.clientY-b.top-36)+'px'};
+    s.onmouseleave=()=>tip.style.display='none'};
+  if(dRO)dRO.disconnect();dRO=new ResizeObserver(draw);dRO.observe(s);draw();
+}
+function drawHourly(hb){rainNote(hb);
+  const s=$('hsvg'),tip=$('htip'),el=RES[resort].ft;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight,pl=30,pr=46,pt=14,pb=30,n=Math.max(1,hb.length),bw=(W-pl-pr)/n;
+    if(!hb.length){s.innerHTML='<text x="10" y="30">No hourly data yet.</text>';return}
+    const top=Math.max(0.5,...hb.map(h=>h.s)),y=v=>pt+(H-pt-pb)*(1-v/top);
+    const fmax=Math.max(el+3000,...hb.map(h=>h.fz?h.fz-1000:0)),fy=v=>pt+(H-pt-pb)*(1-Math.max(0,v)/fmax);
+    let g='';[0,top/2,top].forEach(v=>g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(Math.round(v*10)/10)+'</text>');
+    [0,Math.round(fmax/2/500)*500,Math.floor(fmax/1000)*1000].forEach(v=>g+='<text x="'+(W-pr+6)+'" y="'+(fy(v)+4)+'">'+(v/1000).toFixed(1)+'k</text>');
+    hb.forEach((h,i)=>{const x=pl+i*bw;if(h.r>0.01)g+='<rect x="'+x+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="var(--rain)" opacity=".18"/>';if(h.s>0.01)g+='<rect x="'+x+'" y="'+y(h.s)+'" width="'+Math.max(1,bw-1)+'" height="'+(y(0)-y(h.s))+'" fill="var(--snow)"/>';
+      if(h.t.slice(11,13)==='00')g+='<line x1="'+x+'" x2="'+x+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--line)"/><text x="'+(x+3)+'" y="'+(H-pb+18)+'">'+dow(h.t.slice(0,10))+'</text>';
+      g+='<rect data-i="'+i+'" x="'+x+'" y="'+pt+'" width="'+bw+'" height="'+(H-pt-pb)+'" fill="transparent"/>'});
+    g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+fy(el)+'" y2="'+fy(el)+'" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="'+(pl+4)+'" y="'+(fy(el)-5)+'" class="v">Base '+el.toLocaleString()+' ft</text>';
+    const pts=hb.map((h,i)=>h.fz==null?null:[pl+i*bw+bw/2,fy(h.fz-1000)]).filter(Boolean);
+    if(pts.length)g+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--rain)" stroke-width="2.2"/>';
+    s.innerHTML=g;
+    s.onmousemove=ev=>{const i=ev.target.dataset&&ev.target.dataset.i;if(i==null){tip.style.display='none';return}const h=hb[+i],d=new Date(h.t);
+      tip.textContent=dow(h.t.slice(0,10))+' '+d.toLocaleTimeString('en-US',{hour:'numeric'})+': '+f1(h.s)+' in snow'+(h.r>0.01?', '+f1(h.r)+' in rain':'')+(h.T!=null?', '+Math.round(h.T)+'°F':'')+(h.fz!=null?', snow level ~'+(Math.round((h.fz-1000)/100)*100).toLocaleString()+' ft':'');
+      tip.style.display='block';const b=s.getBoundingClientRect();tip.style.left=Math.min(ev.clientX-b.left+10,W-tip.offsetWidth)+'px';tip.style.top=Math.max(0,ev.clientY-b.top-36)+'px'};
+    s.onmouseleave=()=>tip.style.display='none'};
+  if(hRO)hRO.disconnect();hRO=new ResizeObserver(draw);hRO.observe(s);draw();
+}
+function drawTable(today,w){
+  const rd=snap.res[resort],acc=accuracy(resort),tw=MODELS.reduce((a,m)=>a+(rd.m[m.k]?w[m.k]||0:0),0);
+  const tot=(m,a,b)=>{let s=0,n=0;for(let i=a;i<=b;i++){const d=addDays(today,i),v=rd.m[m.k]&&rd.m[m.k][d];if(m.short&&i>m.short)continue;if(m.future&&i<0)continue;if(v&&v.s!=null){s+=v.s;n++}}return n?s:null};
+  let h='<thead><tr><th>Model</th><th>Weight</th><th>Days 1–3</th><th>Days 1–5</th><th>Days 1–10</th><th>Past 7</th><th>Avg miss</th></tr></thead><tbody>';
+  const bl=(a,b)=>{let s=0,any=0;for(let i=a;i<=b;i++){const x=dayBlend(resort,addDays(today,i),w,today);if(x){s+=x.s;any=1}}return any?s:null};
+  h+='<tr class="blend"><td>Blend</td><td></td><td>'+f1(bl(0,2))+'</td><td>'+f1(bl(0,4))+'</td><td>'+f1(bl(0,9))+'</td><td>'+f1(bl(-7,-1))+'</td><td></td></tr>';
+  for(const m of MODELS){if(!rd.m[m.k]){h+='<tr><td>'+esc(m.label)+'</td><td colspan="6" class="mute">not available this pull</td></tr>';continue}
+    const a=acc[m.k];h+='<tr><td>'+esc(m.label)+'</td><td>'+(tw&&w[m.k]?Math.round(w[m.k]/tw*100)+'%':'—')+'</td><td>'+f1(tot(m,0,2))+'</td><td>'+f1(tot(m,0,4))+'</td><td>'+f1(tot(m,0,9))+'</td><td>'+f1(tot(m,-7,-1))+'</td><td>'+(a?f1(a.mae)+' in ('+a.n+')':'—')+'</td></tr>'}
+  $('mt').innerHTML=h+'</tbody>';
+}
+function renderObs(){
+  const mine=obs.filter(o=>o.resort===resort).sort((a,b)=>b.date.localeCompare(a.date));
+  $('obs').innerHTML=mine.length?mine.slice(0,40).map(o=>'<li><span><b>'+esc(dow(o.date)+' '+md(o.date))+'</b> · '+FLAKE+esc(o.inches)+' in'+(o.note?' <span class="mute">· '+esc(o.note)+'</span>':'')+'</span><button data-del="'+esc(o.id)+'">Remove</button></li>').join(''):'<li class="mute">No reports yet for '+esc(RES[resort].name)+'.</li>';
+}
+
+/* ---------- forecaster text ---------- */
+const WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,half:0.5,an:1,a:1};
+const numOf=s=>{s=s.trim().toLowerCase();if(/^\d+(\.\d+)?$/.test(s))return +s;if(/half/.test(s))return 0.5;return WORDS[s.split(/\s+/).pop()]??null};
+function parseAcc(txt){
+  const m=/snow accumulation of ([^.]*?)\s*inch/i.exec(txt||'');if(!m)return null;const p=m[1].toLowerCase();
+  let r=/(\S+)\s+to\s+(\S+)$/.exec(p);if(r)return {lo:numOf(r[1]),hi:numOf(r[2])};
+  r=/(less than|up to)\s+(.+)$/.exec(p);if(r)return {lo:0,hi:numOf(r[2])};
+  r=/(around|about|near)?\s*(.+)$/.exec(p);const n=numOf(r[2]);return n==null?null:{lo:n,hi:n};
+}
+function renderFC(){
+  const fc=snap&&snap.res[resort].fc;if(!fc){$('fc').innerHTML='<li class="mute">Shows after the next pull.</li>';return}
+  let lo=0,hi=0,any=false;
+  const hbF=hourBlend(resort,weights(resort)),hasR=hbF.some(h=>h.r>0);
+  $('fc').innerHTML=fc.map((p,pi)=>{const a=parseAcc(p.txt);if(a&&a.lo!=null&&a.hi!=null){lo+=a.lo;hi+=a.hi;any=true}
+    const pa=Date.parse(p.start),pb=fc[pi+1]?Date.parse(fc[pi+1].start):pa+12*3600e3;let pr=0;for(const h of hbF){const ht=new Date(h.t).getTime();if(ht>=pa&&ht<pb)pr+=h.r||0}
+    const tk=nwsRain(p.txt);let rk=hasR?rainCat(pr):tk;if(tk&&tk.k==='heavy')rk=tk;if(rk&&hasR&&pr>=0.05)rk={k:rk.k,l:rk.l+' · '+f1(pr)+' in'};
+    const wd=nwsWind(p.txt),wk2=wd?windCat(wd.w,wd.g):null;return '<li'+(rk&&rk.k!=='light'?' class="rainy"':'')+'><b>'+(rk?'<span class="rbad '+rk.k+'">'+rk.l+'</span>':'')+(wk2?'<span class="wbad '+wk2.k+'">'+wk2.l+(wd.g?' · gusts '+wd.g+' mph':'')+'</span>':'')+esc(p.name)+' · '+esc(p.t)+'°F'+(a&&a.hi!=null?'<span class="acc">'+FLAKE+esc(a.lo===a.hi?a.hi:a.lo+'–'+a.hi)+' in</span>':'')+'</b>'+esc(p.txt)+'</li>'}).join('');
+  const g=snap.res[resort].m.nws,today=localDate(new Date());let gs=0;if(g)for(let i=0;i<3;i++){const v=g[addDays(today,i)];if(v)gs+=v.s}
+  $('fch').textContent='Forecasters’ next 72 hours: '+(any?(lo===hi?f1(hi):Math.round(lo)+'–'+Math.round(hi))+' in':f1(gs)+' in');
+  $('fcsub').textContent='NWS Seattle, the forecast WSDOT shows on its pass page. Their gridded snow total for the next three days is '+f1(gs)+' in; these numbers lead the first three days below.';
+}
+
+/* ---------- WSDOT live summit thermometer ---------- */
+let live=null;const KEY='~/.pass-snow/wsdot-key.txt';
+try{const c=localStorage.getItem('ps_live');if(c)live=JSON.parse(c)}catch(e){}
+async function pullLive(){
+  if(!D)return;pullResort();let key=null;
+  try{key=(await D.fs.readFile(KEY,'utf8')).trim()}catch(e){}
+  if(!key){showKeyForm();return}
+  try{const tmp=await D.os.tmpdir();
+    const j=await curl('https://wsdot.wa.gov/Traffic/api/MountainPassConditions/MountainPassConditionsREST.svc/GetMountainPassConditionsAsJson?AccessCode='+encodeURIComponent(key),tmp,'wsdot');
+    const p=(Array.isArray(j)?j:[]).find(x=>/snoqualmie/i.test(x.MountainPassName||''));if(!p)throw new Error('Snoqualmie Pass not in WSDOT reply (check the access code)');
+    const ms=+((/(\d{10,})/.exec(p.DateUpdated||'')||[])[1]||Date.now());
+    const cur={a:ms,t:p.TemperatureInFahrenheit,wx:p.WeatherCondition||'',road:p.RoadCondition||'',
+      r1:p.RestrictionOne?(p.RestrictionOne.TravelDirection+': '+p.RestrictionOne.RestrictionText):'',r2:p.RestrictionTwo?(p.RestrictionTwo.TravelDirection+': '+p.RestrictionTwo.RestrictionText):'',adv:!!p.TravelAdvisoryActive};
+    const hist=((live&&live.hist)||[]).filter(h=>h.a>Date.now()-72*3600e3);
+    if(cur.t!=null&&!hist.some(h=>h.a===cur.a))hist.push({a:cur.a,t:cur.t});
+    live={cur,hist,checked:Date.now()};try{localStorage.setItem('ps_live',JSON.stringify(live))}catch(e){}
+    renderLive();$('keybox').innerHTML='';notifyAlerts();pushData();
+    if(db)db.doc('live/wsdot').set(live).catch(e=>console.error(e));
+  }catch(e){$('ltime').textContent='WSDOT read failed: '+e.message}
+}
+function showKeyForm(){
+  $('keybox').innerHTML='<form class="key" id="keyf"><input id="keyi" placeholder="Paste your WSDOT access code" aria-label="WSDOT access code" autocomplete="off"><button type="submit">Save</button></form><p class="small mute">Free from <a href="https://wsdot.wa.gov/traffic/api/" style="color:var(--snow)">wsdot.wa.gov/traffic/api</a>: enter your email and they send a code. It is stored only on this computer.</p>';
+  $('keyf').onsubmit=async ev=>{ev.preventDefault();const k=$('keyi').value.trim();if(!k)return;
+    try{await D.fs.mkdir('~/.pass-snow',{recursive:true});await D.fs.writeFile(KEY,k,'utf8');pullLive()}catch(e){$('ltime').textContent='Couldn’t save the code: '+e.message}};
+}
+let tRO;
+function renderLive(){renderFresh();if(snap)renderAlerts(localDate(new Date()));
+  if(!live||!live.cur){$('ltemp').textContent='—';$('lwx').textContent=D?'':'Shows once the desktop app has read WSDOT.';return}
+  const c=live.cur;$('ltemp').textContent=c.t==null?'—':c.t+'°';$('ltemp').className='num'+(c.t==null?'':c.t<=32?' cold':c.t>=35?' warm':'');
+  $('lwx').textContent=c.wx||'No weather note';
+  $('ltime').textContent='WSDOT report '+new Date(c.a).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+(live.checked?' · checked '+new Date(live.checked).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');
+  $('lroad').innerHTML=c.road?'<b>Road:</b> '+esc(c.road):'';
+  $('lrest').innerHTML=(c.r1||c.r2)?'<b>Restrictions:</b> '+esc([c.r1,c.r2].filter(Boolean).join(' · '))+(c.adv?' <b style="color:var(--rain)">Travel advisory</b>':''):'';
+  const s=$('tsvg'),h=(live.hist||[]).filter(x=>x.a>Date.now()-48*3600e3&&x.t!=null);
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(h.length<2){s.innerHTML='<text x="0" y="40">Temperature history builds as readings come in.</text>';return}
+    const a0=h[0].a,a1=h[h.length-1].a||a0+1,lo=Math.min(28,...h.map(x=>x.t))-2,hi=Math.max(36,...h.map(x=>x.t))+2;
+    const X=a=>34+(W-40)*(a-a0)/Math.max(1,a1-a0),Y=t=>6+(H-24)*(1-(t-lo)/(hi-lo));
+    s.innerHTML='<line x1="34" x2="'+(W-6)+'" y1="'+Y(32)+'" y2="'+Y(32)+'" stroke="var(--snow)" stroke-dasharray="4 3"/><text x="0" y="'+(Y(32)+4)+'">32°</text>'
+      +'<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="'+h.map(x=>X(x.a)+','+Y(x.t)).join(' ')+'"/>'
+      +'<text x="34" y="'+(H-4)+'">'+new Date(a0).toLocaleString('en-US',{weekday:'short',hour:'numeric'})+'</text><text x="'+(W-6)+'" y="'+(H-4)+'" text-anchor="end">now</text>'};
+  if(tRO)tRO.disconnect();tRO=new ResizeObserver(draw);tRO.observe(s);draw();
+}
+
+/* ---------- freshness, tray, Windows startup ---------- */
+let lastTot=null,trayOn=false;
+function renderFresh(){
+  const sa=snap?Date.parse(snap.at):0,t=Math.max(sa||0,(live&&live.checked)||0),el=$('fresh');
+  if(!t){$('freshtx').textContent='No refresh from your computer yet.';el.className='fresh old';return}
+  const m=Math.round((Date.now()-t)/60e3),ago=m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';
+  const at=new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}),old=m>45;
+  el.className='fresh'+(old?' old':'');
+  $('freshtx').innerHTML='<b>Last refresh '+esc(ago)+'</b> · '+esc(at)+(old?' · your computer may be asleep or off, or the tracker app is closed':'');
+}
+function trayIcon(){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#173b2f';x.fillRect(0,0,32,32);x.fillStyle='#eef5f1';x.beginPath();x.moveTo(2,27);x.lineTo(13,8);x.lineTo(19,17);x.lineTo(23,12);x.lineTo(30,27);x.fill();return c.toDataURL('image/png')}
+function setTray(){
+  if(!D||!trayOn)return;
+  const tip=(RES[resort].name+': '+(lastTot?f1(lastTot.n24)+' in next 24 h, '+f1(lastTot.nx5)+' in next 5 days':'loading')).slice(0,100);
+  D.tray.set({icon:trayIcon(),iconIsTemplate:false,toolTip:tip,menu:[{label:'Show Pass Snow Tracker',click:()=>{D.window.show().catch(()=>{})}},{label:'Refresh now',click:()=>{pull();pullLive()}}]}).catch(e=>{trayOn=false;console.error(e)});
+}
+const enc16=s=>{let b='';for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);b+=String.fromCharCode(n&255,n>>8)}return btoa(b)};
+async function ps(script){const r=await D.childProcess.exec('powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand '+enc16(script),{timeout:30000});return (r.stdout||'').trim().split(/\s+/).pop()}
+const SUL="(Join-Path ([Environment]::GetFolderPath('Startup')) 'Pass Snow Tracker.lnk')";
+async function autostart(want){
+  if(want===undefined)return ps("if(Test-Path -LiteralPath "+SUL+"){'on'}else{'off'}");
+  if(!want){await ps("Remove-Item -LiteralPath "+SUL+" -ErrorAction SilentlyContinue;'off'");return 'off'}
+  return ps("$s=Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')) -Recurse -Filter *.lnk -ErrorAction SilentlyContinue|Where-Object{$_.BaseName -like 'Pass Snow Tracker*' -and $_.FullName -notlike '*\\Startup\\*'}|Select-Object -First 1;if($s){Copy-Item -LiteralPath $s.FullName -Destination "+SUL+" -Force;'on'}else{'missing'}");
+}
+async function autoInit(){
+  if(!D||(await D.os.platform().catch(()=>''))!=='win32')return;
+  let b=$('autob');
+  const show=s=>{b.dataset.s=s;b.textContent=s==='on'?'Starts with Windows: on':'Starts with Windows: off';
+    if(s==='missing')setAct('Couldn’t find the app’s shortcut. Press Win+R, type shell:startup, and drag the Pass Snow Tracker shortcut into that folder.');
+    if(s==='error')setAct('Couldn’t change the startup setting.')};
+  if(!b){b=document.createElement('button');b.id='autob';$('act').before(b);
+    b.onclick=async()=>{const want=b.dataset.s!=='on';try{localStorage.setItem('ps_autostart',want?'on':'off')}catch(e){}
+      let s;try{s=await autostart(want)}catch(e){s='error'}show(s)}}
+  let st;try{st=await autostart();let pref=null;try{pref=localStorage.getItem('ps_autostart')}catch(e){}
+    if(st==='off'&&pref!=='off')st=await autostart(true)}catch(e){st='error'}
+  show(st);
+}
+setInterval(renderFresh,60e3);
+const windCat=(w,g)=>{w=w||0;g=g||0;return (w>=30||g>=45)?{k:'intense',l:'Intense wind'}:(w>=15||g>=30)?{k:'medium',l:'Medium wind'}:(w>=5||g>=15)?{k:'light',l:'Light wind'}:null};
+function nwsWind(t){t=t||'';const g=/gusts?\s*(?:as high as|up to|to|of|near)?\s*(\d+)\s*mph/i.exec(t);const m=/(\d+)(?:\s*to\s*(\d+))?\s*mph/i.exec(t.replace(/gusts?[^.]*mph/ig,''));
+  if(!m&&!g)return null;return {w:m?+(m[2]||m[1]):0,g:g?+g[1]:0}}
+const rainCat=r=>r>=0.75?{k:'heavy',l:'Heavy rain'}:r>=0.25?{k:'mod',l:'Moderate rain'}:r>=0.05?{k:'light',l:'Light rain'}:null;
+function nwsRain(t){t=t||'';if(!/\brain\b/i.test(t))return null;
+  if(/heavy rain|rain could be heavy|heavy at times/i.test(t))return {k:'heavy',l:'Heavy rain'};
+  if(/slight chance|chance of rain|chance rain|light rain|drizzle|isolated|scattered/i.test(t))return {k:'light',l:'Light rain'};
+  return {k:'mod',l:'Rain'}}
+function rainNote(hb){
+  const el=$('rainnote');if(!el)return;const runs=[];let cur=null;
+  hb.forEach(h=>{if(h.r>0.01){if(!cur){cur={a:h.t,b:h.t,r:0};runs.push(cur)}cur.b=h.t;cur.r+=h.r}else cur=null});
+  if(!runs.length){el.hidden=true;el.textContent='';return}
+  const f=t=>dow(t.slice(0,10))+' '+new Date(t).toLocaleTimeString('en-US',{hour:'numeric'});
+  const big=runs.some(x=>x.r>=0.25);el.className='rainnote'+(big?'':' soft');el.hidden=false;
+  el.innerHTML='<b>'+(big?'Rain forecast':'Light rain only')+':</b> '+runs.slice(0,4).map(x=>esc(f(x.a)+(x.b!==x.a?'–'+f(x.b):'')+', '+(rainCat(x.r)||{l:'Light rain'}).l.toLowerCase()+', about '+f1(x.r)+' in')).join('; ');
+}
+function renderWeek(today,w){
+  const rd=snap.res[resort];let h='';
+  for(let i=0;i<7;i++){const d=addDays(today,i),x=dayBlend(resort,d,w,today);let tx=0,tn=0,fz=0,nt=0,nf=0,ws=0,wg=0,nw=0,cc=0,nc=0;
+    for(const m of MODELS){const v=rd.m[m.k]&&rd.m[m.k][d];if(!v||v.tx==null)continue;tx+=v.tx;tn+=v.tn;nt++;if(v.fz!=null){fz+=v.fz;nf++}if(v.w!=null){ws+=v.w;wg+=(v.g!=null?v.g:v.w);nw++}if(v.cc!=null){cc+=v.cc;nc++}}
+    const s=x?x.s:0,r=x?x.r:0,rc=rainCat(r),wet=!!rc,wc=nw?windCat(ws/nw,wg/nw):null;
+    const pv=dayBlend(resort,addDays(today,i-1),w,today),fresh=(pv?pv.s:0)*0.6+s*0.6,cloud=nc?cc/nc:null,sunny=cloud!=null&&cloud<40&&r<0.05&&s<0.2;
+    const heavy=rc&&rc.k==='heavy',windy=wc&&wc.k==='intense',good=!heavy&&!windy&&(fresh>=4||sunny);
+    const bcls=heavy?' wet':windy?' windy':good?(fresh>=4?' good pow':' good'):'',tag=good?(fresh>=4?'Powder day':'Bluebird Day'):'';
+    const word=s>=6?'Big snow':s>=1?'Snow':s>=0.2?'Flurries':wet?'Rain':'Dry';
+    h+='<div class="wd'+bcls+'">'+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nf?'<div class="slv">Snow level '+(Math.max(0,Math.round((fz/nf-1000)/100)*100)).toLocaleString()+' ft</div>':'')+areaDots(d)+'</div>'}
+  $('wk').innerHTML=h;
+}
+let resortRep=null;try{const c=localStorage.getItem('ps_rep');if(c)resortRep=JSON.parse(c)}catch(e){}
+function renderResort(){
+  const r=resortRep;if(!r||!r.locs){$('rpt').innerHTML='';return}
+  const cols=[['since5','Since 5 am'],['h12','12 h'],['h24','24 h'],['h48','48 h'],['d7','7 days'],['season','Season'],['base','Base depth']],lab={'Alpental':'Base','Alpental Mid':'Mid-mountain','Alpental Top':'Top'};
+  let h='<thead><tr><th>Alpental</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>';
+  for(const l of r.locs)h+='<tr><td>'+esc(lab[l.name]||l.name)+'</td>'+cols.map(c=>'<td>'+(l[c[0]]==null?'—':FLAKE+esc(l[c[0]])+'″')+'</td>').join('')+'</tr>';
+  const o=r.ops;$('lifts').innerHTML=o?'<b>Summit (all areas):</b> '+esc(o.status||'—')+' · lifts '+esc(o.liftsOpen??'—')+' of '+esc(o.liftsTotal??'—')+' open · runs '+esc(o.trailsOpen??'—')+' of '+esc(o.trailsTotal??'—')+' open':'';
+  $('rpt').innerHTML=h+'</tbody>';
+  renderReport();
+  $('rptup').textContent='The resort’s own numbers, measured at 5 am, with overnight totals from avalanche-center stations. Report updated '+(r.updated?new Date(r.updated).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}):'—')+(r.checked?' · checked '+new Date(r.checked).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'')+'.';
+}
+async function pullResort(){
+  if(!D)return;
+  try{const tmp=await D.os.tmpdir();
+    const j=await curl('https://www.summitatsnoqualmie.com/api/reportpal?resortName=ss&useReportPal=true',tmp,'resort');
+    const locs=(((j.currentConditions||{}).resortLocations||{}).location)||[];
+    const pick=['Alpental','Alpental Mid','Alpental Top'].map(n=>{const l=locs.find(x=>x.name===n)||{};const g=k=>l[k]&&l[k].inches!=null&&l[k].inches!==''?+l[k].inches:null;
+      return {name:n,since5:g('snowSince5am'),h12:g('snow12Hours'),h24:g('snow24Hours'),h48:g('snow48Hours'),d7:g('snow7Days'),season:g('snowSeasonTotal'),base:g('base')}});
+    const strip=h=>String(h||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&rsquo;|&#39;/g,'’').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    const notes=(((j.comments||{}).comment)||[]).filter(c=>(c.name==='Comment'||c.name==='Alpental Comment')&&c.text).map(c=>({name:c.name==='Comment'?'Summit':'Alpental',text:strip(c.text).slice(0,5000)})).filter(n=>n.text);
+    const rw=(j.currentConditions||{}).resortwide||{};
+    resortRep={updated:j.updated||null,checked:Date.now(),locs:pick,notes,ops:{status:(j.operations||{}).resortStatus||null,liftsOpen:rw.numLiftsOpen,liftsTotal:rw.numLiftsTotal,trailsOpen:rw.numTrailsOpen,trailsTotal:rw.numTrailsTotal}};
+    try{localStorage.setItem('ps_rep',JSON.stringify(resortRep))}catch(e){}
+    renderResort();pushData();if(db)db.doc('live/resort').set(resortRep).catch(e=>console.error(e));
+  }catch(e){console.error('Resort report: '+e.message)}
+}
+
+/* ---------- upper mountain, avalanche, best days, daylight, alerts ---------- */
+const UP=[{k:'mid',name:'Alpental mid',ft:4000,lat:47.4354,lon:-121.4344},{k:'top',name:'Alpental top',ft:5400,lat:47.4389,lon:-121.4428}];
+const UPM=['ecmwf_ifs025','ncep_nbm_conus','gfs_seamless'];
+const DL=['No rating','Low','Moderate','Considerable','High','Extreme'],DC=['#9aa5a0','#50b848','#fff200','#f7941e','#ed1c24','#231f20'],DT=['#fff','#13261f','#13261f','#13261f','#fff','#fff'];
+const AVYURL='https://nwac.us/forecasts/avalanche/snoqualmie-pass';
+let lastAlerts=[];
+async function pullExtras(out,tmp){
+  out.up={};
+  await Promise.all(UP.map(async P=>{try{
+    const j=await curl('https://api.open-meteo.com/v1/forecast?latitude='+P.lat+'&longitude='+P.lon+'&elevation='+Math.round(P.ft/3.281)+'&hourly=temperature_2m,precipitation,freezing_level_height,wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&models='+UPM.join(',')+'&past_days=1&forecast_days=8&timezone='+encodeURIComponent(TZ),tmp,'up_'+P.k);
+    const ps=UPM.map(id=>{const h={time:j.hourly.time};for(const k in j.hourly)if(k.endsWith('_'+id))h[k.slice(0,-id.length-1)]=j.hourly[k];return h.temperature_2m&&h.precipitation?processModel({hourly:h}):null}).filter(Boolean);
+    if(!ps.length)throw new Error('no data');
+    const days={},all=new Set();ps.forEach(p=>Object.keys(p.days).forEach(d=>all.add(d)));
+    for(const d of all){const o={};for(const k of['s','r','tx','tn','fz','w','g']){let s=0,n=0;for(const p of ps){const v=p.days[d]&&p.days[d][k];if(v!=null){s+=v;n++}}o[k]=n?r2(s/n):null}days[d]=o}
+    out.up[P.k]={days};
+  }catch(e){out.errors.push(P.name+': '+e.message)}}));
+  try{const j=await curl('https://www.summitatsnoqualmie.com/api/reportpal-hours?resortName=ss&locations=summitEast,silverFir,summitCentral,summitWest,alpental',tmp,'hours');
+    const t0=localDate(new Date()),t1=addDays(t0,14);
+    out.hours={areas:(Array.isArray(j)?j:[]).map(l=>({name:l.name,upd:(l.meta||{}).saveTimeLocal||null,days:(l.data||[]).filter(d=>d.date.slice(0,10)>=t0&&d.date.slice(0,10)<t1).map(d=>({d:d.date.slice(0,10),st:d.data.status,o:d.data.openTime,c:d.data.closeTime,p:d.data.periodOfDay}))}))};
+  }catch(e){out.errors.push('Hours: '+e.message)}
+  try{const j=await curl('https://api.open-meteo.com/v1/forecast?latitude=47.4436&longitude=-121.427&daily=sunrise,sunset,daylight_duration&forecast_days=8&timezone='+encodeURIComponent(TZ),tmp,'sun');
+    out.sun={};j.daily.time.forEach((d,i)=>out.sun[d]={rise:j.daily.sunrise[i],set:j.daily.sunset[i],dur:j.daily.daylight_duration[i]})}
+  catch(e){out.errors.push('Daylight: '+e.message)}
+  try{const j=await curl('https://api.avalanche.org/v2/public/product?type=forecast&center_id=NWAC&zone_id=3028',tmp,'avy');
+    const txt=s=>String(s||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&rsquo;|&#39;/g,'’').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+    out.avy={pub:j.published_time||null,exp:j.expires_time||null,danger:(j.danger||[]).map(d=>({day:d.valid_day,lower:d.lower,middle:d.middle,upper:d.upper})),probs:(j.forecast_avalanche_problems||[]).map(p=>({name:p.name,like:p.likelihood,size:(p.size||[]).join('–')})),bottom:txt(j.bottom_line).slice(0,600)};
+  }catch(e){out.errors.push('Avalanche: '+e.message)}
+}
+function tempsOf(d){const rd=snap.res[resort];let tx=0,tn=0,n=0;for(const m of MODELS){const v=rd.m[m.k]&&rd.m[m.k][d];if(v&&v.tx!=null){tx+=v.tx;tn+=v.tn;n++}}return n?{tx:tx/n,tn:tn/n}:{tx:null,tn:null}}
+function renderUpper(today){
+  const up=snap.up,el=$('upper'),n=$('upnote');
+  if(!up||!up.top){el.innerHTML='<tbody><tr><td class="mute" style="text-align:left">Shows after the next pull from your computer.</td></tr></tbody>';n.hidden=true;return}
+  const wA=weights('alpental');
+  const cell=v=>{if(!v)return '<td>—</td>';const rc=rainCat(v.r);return '<td>'+(v.s>=0.1?'<b class="sn">'+FLAKE+f1(v.s)+' in</b>':'')+(rc?'<span class="rn '+rc.k+'" style="font-weight:600;'+(rc.k==='light'?'color:var(--mute)':'color:var(--rain)')+'">'+(v.s>=0.1?' + ':'')+f1(v.r)+' in rain</span>':'')+(v.s<0.1&&!rc?'<span class="mute">Dry</span>':'')+'</td>'};
+  let rows='';const calls=[];
+  for(let i=0;i<7;i++){const d=addDays(today,i),b=dayBlend('alpental',d,wA,today),m=up.mid&&up.mid.days[d],t=up.top.days[d];
+    const sl=t&&t.fz!=null?Math.max(0,Math.round((t.fz-1000)/100)*100):null;
+    rows+='<tr><td>'+(i===0?'Today':esc(dow(d)))+' '+esc(md(d))+'</td>'+cell(b?{s:b.s,r:b.r}:null)+cell(m)+cell(t)+'<td>'+(sl!=null?sl.toLocaleString()+' ft':'—')+'</td><td>'+(t&&t.g!=null?(t.g>=45?'<span class="wbad intense">'+Math.round(t.g)+' mph</span>':Math.round(t.g)+' mph'):'—')+'</td></tr>';
+    if(i<5&&t&&t.s>=2&&b&&b.r>=0.1)calls.push((i===0?'Today':dow(d))+': about '+f1(t.s)+' in at 5,400 ft and '+f1(m?m.s:0)+' in at 4,000 ft, while the base gets '+f1(b.r)+' in of rain');
+  }
+  el.innerHTML='<thead><tr><th>Day</th><th>Base 3,000 ft</th><th>Mid 4,000 ft</th><th>Top 5,400 ft</th><th>Snow level</th><th>Top gusts</th></tr></thead><tbody>'+rows+'</tbody>';
+  n.hidden=!calls.length;n.innerHTML=calls.length?FLAKE+'<b>Snowing up high, raining below.</b> '+calls.map(esc).join('; ')+'. Mid to top at Alpental may ski well even when the base is wet.':'';
+}
+function renderAvy(){
+  const a=snap.avy,el=$('avy');
+  if(!a){el.innerHTML='<p class="mute">Shows after the next pull from your computer. <a href="'+AVYURL+'" target="_blank" rel="noopener">NWAC forecast</a></p>';return}
+  const exp=a.exp&&Date.parse(a.exp)<Date.now();
+  const band=(lab,v)=>{v=Math.max(0,Math.min(5,+v||0));return '<div class="ab"><span class="al">'+lab+'</span><span class="ad" style="background:'+DC[v]+';color:'+DT[v]+'">'+v+' · '+DL[v]+'</span></div>'};
+  let h='<div class="agrid">'+a.danger.slice(0,2).map(d=>'<div><b>'+(d.day==='current'?'Today':d.day==='tomorrow'?'Tomorrow':esc(d.day))+'</b>'+band('Above treeline',d.upper)+band('Near treeline',d.middle)+band('Below treeline',d.lower)+'</div>').join('')+'</div>';
+  if(a.probs.length)h+='<p class="kv"><b>Problems:</b> '+a.probs.map(p=>esc(p.name+' ('+p.like+(p.size?', size '+p.size:'')+')')).join(' · ')+'</p>';
+  if(a.bottom)h+='<p class="kv">'+esc(a.bottom)+'</p>';
+  h+='<p class="small mute">NWAC, Snoqualmie Pass zone'+(a.pub?', issued '+esc(new Date(a.pub).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})):'')+(exp?' · <b style="color:var(--rain)">expired, waiting for the next forecast</b>':'')+' · <a href="'+AVYURL+'" target="_blank" rel="noopener">Full forecast</a></p>';
+  el.innerHTML=h;
+}
+function renderBest(today,w){
+  const sc=[];
+  for(let i=0;i<7;i++){const d=addDays(today,i),x=dayBlend(resort,d,w,today),p=dayBlend(resort,addDays(today,i-1),w,today),t=snap.up&&snap.up.top&&snap.up.top.days[d],tm=tempsOf(d);
+    const s=x?x.s:0,r=x?x.r:0,fresh=(p?p.s:0)*0.6+s*0.6,g=t&&t.g!=null?t.g:null;
+    sc.push({d,i,s,r,fresh,g,tx:tm.tx,ski:fresh*3-r*15-(g!=null?Math.max(0,g-30)*0.3:0)-(tm.tx!=null&&tm.tx>38?4:0),hike:10-s*1.5-r*15-(g!=null?Math.max(0,g-25)*0.25:0)-(tm.tx!=null&&tm.tx<15?2:0)})}
+  if(snap.hours)for(const o of sc){const q=openOn(o.d);if(q&&!q.o.length){o.ski-=100;o.closed=1}}
+  const nm=o=>o.i===0?'Today':o.i===1?'Tomorrow':dow(o.d)+' '+md(o.d);
+  const wind=o=>o.g!=null?', top gusts '+Math.round(o.g)+' mph'+(o.g>=45?' (lift holds likely)':''):'';
+  const rain=o=>o.r>=0.05?', '+rainCat(o.r).l.toLowerCase():'';
+  const bs=[...sc].sort((a,b)=>b.ski-a.ski),bh=[...sc].sort((a,b)=>b.hike-a.hike),ski=bs[0],hk=bh[0];
+  const op=openOn(ski.d),opl=op?'<p class="small" style="margin:8px 0 0"><b>Open that day:</b> '+(op.o.length?esc(op.o.join(' · ')):'no base areas are scheduled to open yet this week, so this is simply the best snow day')+(op.tbd.length?' <span class="mute">· still TBD: '+esc(op.tbd.join(', '))+'</span>':'')+'</p>':'';
+  let avn='';const a=snap.avy;if(a&&a.danger&&hk.i<=1&&a.danger[hk.i]){const d=a.danger[hk.i],mx=Math.max(+d.middle||0,+d.lower||0);if(mx>=3)avn=' Avalanche danger is '+DL[mx]+': stay on low-angle terrain.'}
+  $('best').innerHTML='<div class="picks"><div class="pick"><span class="pk">Ski or ride</span><b class="num">'+esc(nm(ski))+'</b><span>'+(ski.fresh>=1?FLAKE+'About '+f1(ski.fresh)+' in of fresh snow':'Little new snow')+esc(rain(ski)+wind(ski)+'.')+'</span>'+opl+'<p class="small mute" style="margin:6px 0 0">Next best: '+esc(nm(bs[1]))+'</p></div>'
+   +'<div class="pick h"><span class="pk">Hike or snowshoe</span><b class="num">'+esc(nm(hk))+'</b><span>'+(hk.s<0.2&&hk.r<0.05?'Dry':hk.r>=0.05?esc(rainCat(hk.r).l):FLAKE+f1(hk.s)+' in of snow')+esc(wind(hk)+(hk.tx!=null?', high near '+Math.round(hk.tx)+'°':'')+'.'+avn)+'</span><p class="small mute" style="margin:6px 0 0">Next best: '+esc(nm(bh[1]))+'</p></div></div>'
+   +'<p class="small mute">Weighs fresh snow, rain, ridgetop wind and temperature at '+esc(RES[resort].name)+'.</p>';
+}
+function surface(m,pm){
+  if(!m)return 'No forecast yet';
+  if(m.s>=2)return 'Fresh snow, soft and deep in places: bring snowshoes';
+  if(m.r>=0.1)return 'Rain on snow: wet, slushy and heavy';
+  const thawed=pm&&((pm.tx!=null&&pm.tx>34)||(pm.r||0)>=0.05);
+  if(m.tn!=null&&m.tn<=28&&thawed)return m.tx!=null&&m.tx>34?'Icy and crusty early, softening by early afternoon: microspikes for the morning':'Firm and icy all day: microspikes';
+  if(m.tx!=null&&m.tx>38)return 'Softening to slush by afternoon';
+  if(m.s>=0.3)return 'A dusting on a firm base';
+  return 'Firm, packed snow';
+}
+function renderDay(today){
+  const sun=snap.sun&&snap.sun[today],up=snap.up&&snap.up.mid;let h='';
+  const tm=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),hm=s=>Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+  if(sun){const left=(new Date(sun.set).getTime()-Date.now())/1000;
+    h+='<div class="sunrow"><div><b>'+esc(tm(sun.rise))+'</b>Sunrise</div><div><b>'+esc(tm(sun.set))+'</b>Sunset</div><div><b>'+esc(hm(sun.dur))+'</b>Daylight today</div><div><b>'+(left>0?esc(hm(left)):'Dark')+'</b>'+(left>0?'Daylight left':'The sun is down')+'</div></div>'}
+  else h+='<p class="mute">Sunrise and sunset show after the next pull from your computer.</p>';
+  h+='<ul class="trl">';
+  for(let i=0;i<2;i++){const d=addDays(today,i),m=up&&up.days[d],pm=up&&up.days[addDays(d,-1)];
+    h+='<li><b>'+(i?'Tomorrow':'Today')+' on the trails, about 4,000 ft:</b> '+esc(surface(m,pm))+(m&&m.tn!=null?' <span class="mute">· low '+Math.round(m.tn)+'°, high '+Math.round(m.tx)+'°'+(m.fz!=null?', freezing level '+(Math.round(m.fz/100)*100).toLocaleString()+' ft':'')+'</span>':'')+'</li>'}
+  h+='</ul>';
+  const a=snap.avy;if(a&&a.danger&&a.danger[0]){const mx=Math.max(+a.danger[0].middle||0,+a.danger[0].lower||0);if(mx>=3)h+='<p class="kv"><b style="color:var(--rain)">Snowshoers:</b> avalanche danger near and below treeline is '+DL[mx]+' today. Keep to low-angle terrain with nothing steep above you; the Snow Lake and Source Lake trails cross avalanche paths.</p>'}
+  h+='<p class="small lk">'+[['https://www.wta.org/go-outside/trip-reports','WTA trip reports'],[AVYURL,'NWAC forecast'],['https://wsdot.com/travel/real-time/mountainpasses/snoqualmie','WSDOT pass page'],['https://www.summitatsnoqualmie.com/conditions','Lift and run status']].map(([u,l])=>'<a href="'+u+'" target="_blank" rel="noopener">'+l+'</a>').join(' · ')+'</p>';
+  $('dayl').innerHTML=h;
+}
+function renderAlerts(today){
+  if(!snap)return;const A=[],add=(id,k,txt,sh)=>A.push({id:id+'-'+today,k,txt,sh:sh||txt});
+  const nowK=localHourKey(new Date());let ms=0,msn='',mr=0,mrn='';
+  for(const rk in RES){if(!snap.res[rk])continue;const hb=hourBlend(rk,weights(rk)),i0=Math.max(0,hb.findIndex(h=>h.t===nowK)),nx=hb.slice(i0,i0+24);
+    const s=nx.reduce((a,h)=>a+h.s,0),r=nx.reduce((a,h)=>a+(h.r||0),0);if(s>ms){ms=s;msn=RES[rk].name}if(r>mr){mr=r;mrn=RES[rk].name}}
+  if(ms>=6)add('powder','snow','Powder alert: about '+f1(ms)+' in of snow in the next 24 hours ('+msn+').','Powder: about '+f1(ms)+' in in the next 24 h');
+  if(mr>=0.75)add('rain','rain','Heavy rain: about '+f1(mr)+' in in the next 24 hours ('+mrn+').','Heavy rain: '+f1(mr)+' in in the next 24 h');
+  const up=snap.up;if(up&&up.top)for(let i=0;i<2;i++){const d=addDays(today,i),t=up.top.days[d];if(!t)continue;
+    if(t.g!=null&&t.g>=45)add('wind'+i,'wind','Intense ridgetop wind '+(i?'tomorrow':'today')+': gusts near '+Math.round(t.g)+' mph at 5,400 ft. Upper lifts may be on wind hold.','Ridgetop gusts '+Math.round(t.g)+' mph '+(i?'tomorrow':'today'));
+    const b=dayBlend('alpental',d,weights('alpental'),today);if(t.s>=2&&b&&b.r>=0.1)add('upper'+i,'snow','Snowing up high '+(i?'tomorrow':'today')+': about '+f1(t.s)+' in at the top of Alpental while the base gets '+f1(b.r)+' in of rain.','Snow up high, rain at the base '+(i?'tomorrow':'today'))}
+  const a=snap.avy;if(a&&a.danger&&a.danger[0]&&!(a.exp&&Date.parse(a.exp)<Date.now())){const d=a.danger[0],mx=Math.max(+d.upper||0,+d.middle||0,+d.lower||0);if(mx>=3)add('avy'+mx,'avy',DL[mx]+' avalanche danger today in the Snoqualmie Pass zone.',DL[mx]+' avalanche danger today')}
+  if(live&&live.cur){const c=live.cur,t=[c.r1,c.r2].filter(Boolean).join(' · ');if(/chain|traction|clos/i.test(t+' '+(c.road||''))||c.adv)add('road'+t.length,'road','I-90 Snoqualmie Pass: '+(t||c.road||'travel advisory in effect'),('I-90: '+(t||c.road||'travel advisory')).slice(0,70))}
+  const P={road:0,avy:1,rain:2,wind:3,snow:4};A.sort((a,b)=>P[a.k]-P[b.k]);
+  lastAlerts=A;$('alerts').innerHTML=A.slice(0,3).map(x=>'<li class="'+x.k+'" title="'+esc(x.txt)+'">'+(x.k==='snow'?FLAKE:'')+esc(x.sh)+'</li>').join('')+(A.length>3?'<li class="more">+'+(A.length-3)+' more below</li>':'');$('alertsec').hidden=!A.length;
+}
+function hm12(x){if(!x)return '';const [H,M]=x.split(':').map(Number);return (H%12||12)+(M?':'+String(M).padStart(2,'0'):'')+(H>=12?'p':'a')}
+function openOn(d){const h=snap&&snap.hours;if(!h||!h.areas.length)return null;const o=[],tbd=[];
+  for(const k in AREAS){const a=h.areas.find(x=>x.name===k),x=a&&a.days.find(y=>y.d===d);if(!x)continue;
+    if(x.st==='OPEN')o.push(AREAS[k]+(x.o&&x.c?' '+hm12(x.o)+'–'+hm12(x.c):''));else if(x.st==='TBD')tbd.push(AREAS[k])}
+  return {o,tbd}}
+const SKY={sun:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="#f5b800"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="#f5b800" stroke-width="2" stroke-linecap="round"/></svg>',
+  part:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="#f5b800"/><path d="M9 1.8v2M1.8 9h2M3.9 3.9l1.4 1.4M14.1 3.9l-1.4 1.4" stroke="#f5b800" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 20.5h9.8a3.9 3.9 0 0 0 .3-7.8 5.2 5.2 0 0 0-9.9 1.4 3.2 3.2 0 0 0-.2 6.4z" fill="#a3a9af"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 19.5h11.6a4.4 4.4 0 0 0 .3-8.8 6.2 6.2 0 0 0-11.9 1.7A3.6 3.6 0 0 0 6.5 19.5z" fill="#8e959c"/></svg>'};
+function skyLine(c){if(c==null)return '';const k=c<35?'sun':c<70?'part':'cloud';return '<div class="sky">'+SKY[k]+(k==='sun'?'Sunny':k==='part'?'Partly sunny':'Overcast')+'</div>'}
+const RULES=[
+  [/(\d+)\s*(?:inches|inch|in\.|”|")\s+of\s+new\s+snow/i,m=>['❄️',m[1]+' in of new snow']],
+  [/base (?:is )?(?:finally )?(?:starting to )?form/i,()=>['🏔️','Base is starting to form']],
+  [/n[o'’]t\s+(?:have\s+)?(?:quite\s+)?enough\s+snow|need around (?:two feet|\d+)/i,()=>['⛔','Not enough snow to open yet']],
+  [/(?:opening day|(?:we(?:'|’)ll|will|plan to|hope to) open)[^.\n]*?((?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:nov|dec|jan)[a-z]*\.? \d+)/i,m=>['📅','Opening '+m[1]]],
+  [/temps?[^.\n]{0,25}(?:increase|rise|warm)|warm(?:er|ing) temp/i,()=>['🌡️','Warmer temperatures coming']],
+  [/\brain\b/i,()=>['🌧️','Rain in the forecast']],
+  [/(?:switch back to|return of|more) snow|snow (?:returns|is on the way)/i,()=>['🌨️','More snow on the way']],
+  [/snowmaking|making snow|make snow/i,()=>['💨','Snowmaking underway']],
+  [/tubing park is open\s*([a-z]+day\s*[-–]\s*[a-z]+day)?/i,m=>['🛷','Tubing open'+(m[1]?' '+m[1].toLowerCase():'')]],
+  [/jib (?:park|zone)[^.\n]*?open\s*([a-z]+day\s*[-–]\s*[a-z]+day)?/i,m=>['🏂','Jib park open'+(m[1]?' '+m[1].toLowerCase():'')]],
+  [/order by ([a-z]+\.? \d+)|pass(?:es)?[^.\n]*?(?:by|before|until) ([a-z]+\.? \d+)/i,m=>['💳','Season pass prices go up after '+(m[1]||m[2])]],
+  [/chains?\b|traction tires|road conditions/i,()=>['🚗','Check road conditions before driving']]];
+function renderReport(){
+  const el=$('srbox');if(!el)return;const r=resortRep;
+  if(!r||!r.notes||!r.notes.length){el.innerHTML='<p class="mute">The Summit’s written report shows after the desktop app’s next check.</p>';return}
+  const all=r.notes.map(n=>n.text).join('\n'),seen=new Set(),hl=[];
+  const st=r.ops&&r.ops.status;if(st)hl.push(['\u{1F3BF}',(/open/i.test(st)?'Resort open':'Resort '+st.toLowerCase())+(r.ops.liftsTotal?' · '+(r.ops.liftsOpen||0)+' of '+r.ops.liftsTotal+' lifts':'')]);
+  for(const [re,f] of RULES){const m=re.exec(all);if(m){const x=f(m);if(!seen.has(x[1])){seen.add(x[1]);hl.push(x)}}}
+  el.innerHTML=(hl.length?'<ul class="hl">'+hl.map(x=>'<li><span class="ic">'+x[0]+'</span>'+esc(x[1])+'</li>').join('')+'</ul>':'')
+    +r.notes.map(n=>'<details class="srn"'+(n.name==='Summit'?' open':'')+'><summary>'+esc(n.name)+' report</summary><div class="srt">'+esc(n.text)+'</div></details>').join('')
+    +'<p class="small"><a href="https://www.summitatsnoqualmie.com/conditions" target="_blank" rel="noopener" style="color:var(--snow)">Read it on the Summit site</a></p>';
+}
+function nwsLine(d){const fc=snap.res[resort]&&snap.res[resort].fc;if(!fc)return '';let lo=0,hi=0,any=false;
+  for(const p of fc){if(!p.start||p.start.slice(0,10)!==d)continue;const a=parseAcc(p.txt);if(a&&a.lo!=null&&a.hi!=null){lo+=a.lo;hi+=a.hi;any=true}}
+  return any?'<div class="nwsr">Forecasters: '+(lo===hi?f1(hi):(Math.round(lo*10)/10)+'–'+(Math.round(hi*10)/10))+' in</div>':''}
+const AC={summitEast:{c:'#2D617B',l:'H'},silverFir:{c:'#285E3E',l:'S'},summitCentral:{c:'#003B87',l:'C'},summitWest:{c:'#26A2BE',l:'W'},alpental:{c:'#6a9cb5',l:'A'}};
+function areaDots(d){const h=snap&&snap.hours;if(!h||!h.areas.length)return '';const out=[];
+  for(const k in AREAS){const a=h.areas.find(x=>x.name===k),x=a&&a.days.find(y=>y.d===d),c=AC[k];if(!x)continue;
+    if(x.st==='OPEN')out.push('<span class="dot" style="background:'+c.c+(c.t?';color:'+c.t+';border-color:#9cc8dc':'')+'" title="'+esc(AREAS[k]+(x.o&&x.c?' '+hm12(x.o)+'–'+hm12(x.c):''))+'">'+c.l+'</span>');}
+  return out.length?'<div class="dots">'+out.join('')+'</div>':''}
+const AREAS={summitEast:'Hyak (Summit East)',silverFir:'Silver Fir',summitCentral:'Summit Central',summitWest:'Summit West',alpental:'Alpental'};
+function renderHours(today){
+  const h=snap.hours,el=$('hrs');
+  if(!h||!h.areas.length){el.innerHTML='<tbody><tr><td class="mute" style="text-align:left">Shows after the next pull from your computer.</td></tr></tbody>';return}
+  const days=[...Array(10)].map((_,i)=>addDays(today,i));
+  const t=x=>{if(!x)return '';const [H,M]=x.split(':').map(Number);return (H%12||12)+(M?':'+String(M).padStart(2,'0'):'')+(H>=12?'p':'a')};
+  let s='<thead><tr><th>Area</th>'+days.map((d,i)=>'<th>'+(i===0?'Today':esc(dow(d)))+'<br><span class="mute">'+esc(md(d))+'</span></th>').join('')+'</tr></thead><tbody>';
+  for(const k in AREAS){const a=h.areas.find(x=>x.name===k);
+    s+='<tr><td>'+AREAS[k]+'</td>'+days.map(d=>{const x=a&&a.days.find(y=>y.d===d);if(!x)return '<td class="mute">—</td>';
+      if(x.st==='OPEN')return '<td><span class="op'+(/NIGHT/.test(x.p||'')?' nt':'')+'">'+esc(x.o&&x.c?t(x.o)+'–'+t(x.c):'Open')+'</span></td>';
+      if(x.st==='TBD')return '<td class="cl">TBD</td>';return '<td class="cl">Closed</td>'}).join('')+'</tr>'}
+  el.innerHTML=s+'</tbody>';
+  const u=h.areas.map(a=>a.upd).filter(Boolean).sort().pop();
+  $('hrsup').textContent='The Summit’s published schedule for the next 10 days'+(u?', last updated by the resort '+new Date(u).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'.';
+}
+function notifyAlerts(){
+  if(!D||!D.notification||!lastAlerts.length)return;
+  D.permissions.state('notifications').then(st=>{if(st!=='granted')return;let seen={};try{seen=JSON.parse(localStorage.getItem('ps_seen')||'{}')}catch(e){}
+    const cut=Date.now()-4*864e5;for(const k in seen)if(seen[k]<cut)delete seen[k];
+    for(const x of lastAlerts){if(seen[x.id])continue;seen[x.id]=Date.now();D.notification.show({body:x.txt.slice(0,300)}).catch(()=>{})}
+    try{localStorage.setItem('ps_seen',JSON.stringify(seen))}catch(e){}}).catch(()=>{});
+}
+
+/* ---------- public website on GitHub Pages ---------- */
+const STATIC=window.PS_STATIC||null;
+async function staticLoop(){
+  document.body.classList.add('static');
+  const load=async()=>{try{const r=await fetch(STATIC.data+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+    if(j.snap)snap=j.snap;if(j.live)live=j.live;if(j.resort)resortRep=j.resort;if(Array.isArray(j.obs))obs=j.obs;
+    render();renderObs();renderLive();renderResort();setAct('')}catch(e){setAct('Couldn’t load the latest data: '+e.message)}};
+  await load();setInterval(load,3*60e3);
+}
+const GHF='~/.pass-snow/github.json';let gh=null,ghBusy=false,lastPush='';
+const ghSt=t=>{const e=$('ghst');if(e)e.textContent=t};
+const siteUrl=()=>gh&&gh.repo?'https://'+gh.repo.split('/')[0].toLowerCase()+'.github.io/'+gh.repo.split('/')[1]+'/':'';
+const need=(x,lab)=>{if(x.code<200||x.code>=300)throw new Error(lab+' ('+x.code+(x.j&&x.j.message?': '+x.j.message:'')+')');return x.j};
+async function ghApi(method,path,body,tmp){
+  const f=tmp+'/passsnow_ghbody.json',o=tmp+'/passsnow_ghout.json';
+  if(body)await D.fs.writeFile(f,JSON.stringify(body),'utf8');try{await D.fs.writeFile(o,'','utf8')}catch(e){}
+  const r=await D.childProcess.exec('curl -s -X '+method+' -H "Authorization: Bearer '+gh.token+'" -H "Accept: application/vnd.github+json" -H "User-Agent: PassSnowTracker" '+(body?'--data-binary "@'+f+'" ':'')+'-o "'+o+'" -w "%{http_code}" "https://api.github.com'+path+'"',{timeout:90000});
+  const code=+String(r.stdout||'').trim().slice(-3)||0;let j=null;try{j=JSON.parse(await D.fs.readFile(o,'utf8'))}catch(e){}
+  return {code,j};
+}
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
+async function pushSite(tmp,R){
+  const S='<'+'script';let src='';
+  try{src=await (await fetch('index.html',{cache:'no-store'})).text()}catch(e){}
+  if(src.indexOf(S+' id="app">')<0){try{src=await (await fetch(location.pathname,{cache:'no-store'})).text()}catch(e){}}
+  if(src.indexOf(S+' id="app">')<0)throw new Error('couldn’t read the page source');
+  let html=src.replace(new RegExp(S+'\\b(?![^>]*id="app")[^>]*>[\\s\\S]*?<\\/script>','gi'),'').replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi,'');
+  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json"}<'+'/script>\n'+S+' id="app">');
+  const hh=hashStr(html+gh.repo);let prev='';try{prev=localStorage.getItem('ps_sitehash')||''}catch(e){}
+  if(hh===prev)return;
+  const cur=await ghApi('GET',R+'/contents/index.html?ref=main',null,tmp);
+  need(await ghApi('PUT',R+'/contents/index.html',Object.assign({message:'Update page',content:btoa(unescape(encodeURIComponent(html))),branch:'main'},cur.code===200&&cur.j&&cur.j.sha?{sha:cur.j.sha}:{}),tmp),'Publishing the page');
+  try{localStorage.setItem('ps_sitehash',hh)}catch(e){}
+}
+async function pushData(){
+  if(!D||!gh||!gh.token||!gh.repo||ghBusy)return;
+  const payload=JSON.stringify({at:new Date().toISOString(),snap,live,resort:resortRep,obs});
+  const h=[payload.length,snap&&snap.at,live&&live.checked,resortRep&&resortRep.checked,obs.length].join('|');
+  if(h===lastPush)return;ghBusy=true;
+  try{const tmp=await D.os.tmpdir(),R='/repos/'+gh.repo;
+    const b=need(await ghApi('POST',R+'/git/blobs',{content:payload,encoding:'utf-8'},tmp),'Saving data');
+    const t=need(await ghApi('POST',R+'/git/trees',{tree:[{path:'data.json',mode:'100644',type:'blob',sha:b.sha}]},tmp),'Saving data');
+    const c=need(await ghApi('POST',R+'/git/commits',{message:'Update data',tree:t.sha,parents:[]},tmp),'Saving data');
+    let u=await ghApi('PATCH',R+'/git/refs/heads/data',{sha:c.sha,force:true},tmp);
+    if(u.code===422||u.code===404)u=await ghApi('POST',R+'/git/refs',{ref:'refs/heads/data',sha:c.sha},tmp);
+    need(u,'Saving data');lastPush=h;
+    await pushSite(tmp,R);
+    ghSt('Website updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · '+siteUrl());
+  }catch(e){ghSt('Website update failed: '+e.message)}
+  ghBusy=false;
+}
+async function ghInit(){
+  const box=$('sharebox');if(!box||!D||!D.fs)return;box.hidden=false;
+  const st=await D.permissions.state('full-access').catch(()=>'unavailable');
+  if(st!=='granted'){ghSt('Press Refresh now at the top and allow access, then fill in the two boxes.');}
+  else{try{gh=JSON.parse(await D.fs.readFile(GHF,'utf8'))}catch(e){gh=null}}
+  if(gh&&gh.repo){$('ghrepo').value=gh.repo;ghSt('Publishing to '+siteUrl());pushData()}else ghSt('Not set up yet.');
+  $('ghf').onsubmit=async ev=>{ev.preventDefault();
+    const repo=$('ghrepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/+$/,''),tok=$('ghtok').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSt('Enter the repository as username/name.');return}
+    const next={repo,token:tok||(gh&&gh.token)||''};if(!next.token){ghSt('Paste the access code too.');return}
+    try{await D.fs.mkdir('~/.pass-snow',{recursive:true});await D.fs.writeFile(GHF,JSON.stringify(next),'utf8');gh=next;$('ghtok').value='';lastPush='';try{localStorage.removeItem('ps_sitehash')}catch(e){}ghSt('Saved. Publishing…');pushData()}
+    catch(e){ghSt('Couldn’t save: '+e.message)}};
+}
+
+/* ---------- press and hold to rearrange sections ---------- */
+{
+  const NODRAG='a,button,input,select,textarea,summary,label,.camrow';
+  const secList=()=>[...document.querySelectorAll('body > section.band')].filter(s=>s.id!=='alertsec');
+  secList().forEach((s,i)=>{if(!s.id){const h=s.querySelector('h2');s.id='sec-'+(h?h.textContent.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30):i)}});
+  const DEF=secList().map(s=>s.id),foot=document.querySelector('footer');
+  const placeOrder=ids=>{const map=new Map(secList().map(s=>[s.id,s]));for(const id of ids){const s=map.get(id);if(s)document.body.insertBefore(s,foot)}};
+  try{const o=JSON.parse(localStorage.getItem('ps_order')||'null');if(Array.isArray(o)){const m=o.filter(id=>DEF.includes(id));DEF.forEach((id,i)=>{if(!m.includes(id))m.splice(Math.min(i,m.length),0,id)});placeOrder(m)}}catch(e){}
+  const saveOrder=()=>{try{localStorage.setItem('ps_order',JSON.stringify(secList().map(s=>s.id)))}catch(e){}};
+  $('resetlay').onclick=()=>{try{localStorage.removeItem('ps_order')}catch(e){}placeOrder(DEF)};
+  let drag=null,pressT=null,sx=0,sy=0,scrollT=null,lastTouch=0;
+  const nextSec=s=>{let n=s.nextElementSibling;while(n&&!(n.matches('section.band')||n.tagName==='FOOTER'))n=n.nextElementSibling;return n};
+  const moveTo=y=>{const s=drag.s;let ref=foot;for(const x of secList()){if(x===s)continue;const r=x.getBoundingClientRect();if(y<r.top+r.height/2){ref=x;break}}if(nextSec(s)!==ref)document.body.insertBefore(s,ref)};
+  const lift=(s,y)=>{drag={s,y};s.classList.add('lifted');document.body.classList.add('dragging');try{window.getSelection().removeAllRanges()}catch(e){}try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+    scrollT=setInterval(()=>{if(!drag)return;if(drag.y<70)scrollBy(0,-16);else if(drag.y>innerHeight-70)scrollBy(0,16);moveTo(drag.y)},30)};
+  const drop=()=>{if(!drag)return;drag.s.classList.remove('lifted');document.body.classList.remove('dragging');clearInterval(scrollT);drag=null;saveOrder()};
+  const cancel=()=>{clearTimeout(pressT);pressT=null};
+  const startOn=t=>{const s=t.closest&&t.closest('body > section.band');return s&&s.id!=='alertsec'&&!t.closest(NODRAG)?s:null};
+  document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;const s=startOn(e.target);if(!s)return;sx=e.clientX;sy=e.clientY;cancel();pressT=setTimeout(()=>{pressT=null;lift(s,sy)},450)});
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(pressT&&Math.hypot(e.clientX-sx,e.clientY-sy)>6)cancel();if(drag){drag.y=e.clientY;e.preventDefault()}});
+  document.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;cancel();drop()});
+  document.addEventListener('touchstart',e=>{lastTouch=Date.now();if(e.touches.length!==1)return;const t=e.touches[0],s=startOn(e.target);if(!s)return;sx=t.clientX;sy=t.clientY;cancel();pressT=setTimeout(()=>{pressT=null;lift(s,sy)},420)},{passive:true});
+  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(pressT&&Math.hypot(t.clientX-sx,t.clientY-sy)>8)cancel();if(drag){e.preventDefault();drag.y=t.clientY}},{passive:false});
+  document.addEventListener('touchend',()=>{cancel();drop()});document.addEventListener('touchcancel',()=>{cancel();drop()});
+  document.addEventListener('contextmenu',e=>{if(drag||(Date.now()-lastTouch<1500&&startOn(e.target)))e.preventDefault()});
+  document.addEventListener('selectstart',e=>{if(drag)e.preventDefault()});
+}
+
+/* ---------- events ---------- */
+for(const k in RES)if($('r-'+k))$('r-'+k).onclick=()=>{resort=k;try{localStorage.setItem('ps_resort',k)}catch(e){}render();renderObs()};
+$('mode').onchange=()=>{try{localStorage.setItem('ps_mode',$('mode').value)}catch(e){}render()};
+$('span').onchange=render;
+$('ld').value=localDate(new Date());
+$('logf').onsubmit=async ev=>{ev.preventDefault();const date=$('ld').value,inches=+$('li').value,note=$('ln').value.trim();
+  if(!date||!(inches>=0))return;if(!db){$('logmsg').textContent='Reports can’t be saved in this view.';return}
+  try{await db.doc('obs/'+resort+'_'+date).set({resort,date,inches,note});$('li').value='';$('ln').value='';$('logmsg').textContent='Saved.'}
+  catch(e){$('logmsg').textContent='Not saved: only the page owner can log reports.'}};
+$('obs').onclick=async ev=>{const id=ev.target.dataset&&ev.target.dataset.del;if(!id||!db)return;try{await db.doc('obs/'+id).delete()}catch(e){$('logmsg').textContent='Couldn’t remove it.'}};
+
+render();renderObs();renderLive();renderResort();
+
+(async()=>{
+  if(STATIC){await staticLoop();return}
+  db=await claude.use('db');
+  if(db){
+    db.doc('snapshot/latest').onSnapshot(s=>{if(s.exists){const d=s.data();if(!snap||d.at>snap.at){snap=JSON.parse(JSON.stringify(d));try{localStorage.setItem('ps_snap',JSON.stringify(snap))}catch(e){}render()}}},e=>console.error(e));
+    db.doc('live/wsdot').onSnapshot(s=>{if(s.exists){const d=s.data();if(!live||(d.checked||0)>(live.checked||0)){live=JSON.parse(JSON.stringify(d));renderLive()}}},e=>console.error(e));
+    db.doc('live/resort').onSnapshot(s=>{if(s.exists){const d=s.data();if(!resortRep||(d.checked||0)>(resortRep.checked||0)){resortRep=JSON.parse(JSON.stringify(d));renderResort()}}},e=>console.error(e));
+    db.collection('obs').onSnapshot(q=>{obs=q.docs.map(d=>Object.assign({id:d.id},d.data()));render();renderObs()},e=>console.error(e));
+  }
+  const desk=await claude.use('desktop');
+  if(desk&&desk.fs){D=desk;ghInit();
+    const btn=document.createElement('button');btn.textContent='Refresh now';
+    btn.onclick=async()=>{await desk.permissions.request(['full-access','menu-bar','notifications']).catch(()=>{});pull();pullLive();trayOn=true;setTray();autoInit();ghInit()};$('act').before(btn);
+    const st=await desk.permissions.state('full-access').catch(()=>'unavailable');
+    const stale=!snap||Date.now()-Date.parse(snap.at)>25*60e3;
+    if(st==='granted'){if(stale)pull();pullLive();ghInit();
+      if((await desk.permissions.state('menu-bar').catch(()=>''))==='granted'){trayOn=true;setTray()}
+      autoInit();
+      desk.os.uptime().then(u=>{if(u<600)desk.window.hide().catch(()=>{})}).catch(()=>{});
+    }else setAct('Press Refresh now once to allow downloads, the tray icon and start-up');
+    setInterval(()=>desk.permissions.state('full-access').then(s=>s==='granted'&&pullLive()),5*60e3);
+    setInterval(()=>{if(Date.now()-Date.parse((snap||{at:0}).at)>30*60e3)desk.permissions.state('full-access').then(s=>s==='granted'&&pull())},2*60e3);
+    try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#173b2f';x.fillRect(0,0,256,256);
+      x.fillStyle='#eef5f1';x.beginPath();x.moveTo(20,210);x.lineTo(110,70);x.lineTo(150,130);x.lineTo(180,95);x.lineTo(236,210);x.fill();
+      x.fillStyle='#5aa2ff';[[70,50],[190,45],[130,30]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,9,0,7);x.fill()});desk.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch(e){}
+  }else if(desk&&desk.install){
+    const st=await desk.install.state().catch(()=>'unavailable');
+    if(st==='available'||st==='installed'){const b=document.createElement('button');const open=st==='installed'&&desk.install.open;b.textContent=open?'Open desktop app':'Install desktop app';
+      b.onclick=()=>desk.install[open?'open':'request']().catch(()=>{});$('act').before(b);}
+    if(!snap)setAct('Live pulls run in the desktop app; this view shows its latest pull.');
+  }
+})();
+}
+</script>
+</body>
+</html>
