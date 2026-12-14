@@ -28,6 +28,9 @@ button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 section.band{-webkit-touch-callout:none}
+.inst{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#eef5f1;color:#2b2d30;border-radius:10px;padding:8px 12px;font-size:15px}
+.inst .ib{background:var(--snow);color:#fff;border:0}
+.status .ibtn{background:var(--snow);color:#fff}.inst .ix{min-height:36px;padding:0 10px;background:transparent;border:0;color:#2b2d30;margin-left:auto}
 body.static #logf,body.static #logmsg,body.static .obs button,body.static #keybox,body.static #sharebox{display:none!important}
 section.band.lifted{position:relative;z-index:5;outline:2px dashed var(--snow);outline-offset:-4px;border-radius:16px}
 section.band.lifted .card{box-shadow:0 14px 34px rgba(0,0,0,.28)}
@@ -35,6 +38,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .flk{display:inline-block;width:.85em;height:.85em;vertical-align:-.08em;color:var(--snow);margin-right:.18em}
 .acc .flk,.alerts .flk,.upn .flk{color:#fff}
 </style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pass Snow"><meta name="theme-color" content="#2b2d30">
 </head>
 <body>
 
@@ -54,10 +58,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media(max-width:600px){.top h1{font-size:34px}.seg{width:100%}.seg button{flex:1}.band #daily{height:300px}.band #hourly{height:220px}}
 </style>
 <header class="top"><div class="band">
-  <div><h1>Pass snow tracker</h1><p id="sub">Hyak 2,800 ft · Alpental 3,000 ft · Snoqualmie Pass, WA</p></div>
-  <div class="seg" role="group" aria-label="Resort">
-    <button id="r-hyak" aria-pressed="true">Hyak · 2,800 ft</button>
-  </div>
+  <div><h1>Snoqualmie Pass Snow Tracker</h1><p id="sub">Base areas 2,800–3,000 ft · Snoqualmie Pass, WA</p></div>
   <div class="status"><span id="stamp">Loading the latest pull…</span><span id="act"></span></div>
   <p class="fresh" id="fresh"><i></i><span id="freshtx">Checking when your computer last refreshed…</span></p>
 </div></header>
@@ -129,6 +130,7 @@ form.key{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}form.key input{flex
     <div class="wk" id="wk"></div>
     <div class="wkey"><span><i class="bx" style="border-color:var(--snow)"></i>Powder day</span><span><i class="bx" style="border-color:#f5c518"></i>Bluebird day</span><span><i class="bx" style="border-color:var(--rain)"></i>Heavy rain</span><span><i class="bx" style="border-color:#7b858c"></i>High wind</span></div>
     <div class="wkey"><span>Base areas open:</span><span><i class="dot" style="background:#2D617B">H</i>Hyak</span><span><i class="dot" style="background:#285E3E">S</i>Silver Fir</span><span><i class="dot" style="background:#003B87">C</i>Summit Central</span><span><i class="dot" style="background:#26A2BE">W</i>Summit West</span><span><i class="dot" style="background:#6a9cb5">A</i>Alpental</span></div>
+    <p class="small mute" id="vme" style="margin:10px 0 0"></p>
   </div>
 </section>
 <style>
@@ -268,7 +270,24 @@ svg text{font:12px Barlow,sans-serif;fill:var(--mute)}svg .v{fill:var(--ink);fon
 .wd.good{border-color:#2f9e5b;box-shadow:inset 0 0 0 2px #2f9e5b}
 .wd.good.pow{border-color:var(--snow);box-shadow:inset 0 0 0 2px var(--snow)}
 .wd.windy{border-color:#7b858c;box-shadow:inset 0 0 0 2px #7b858c}
-.gtag.pow{background:var(--snow)!important}.gtag.pow .flk{color:#fff}
+.wd.go{border-color:#7c4dff!important;box-shadow:inset 0 0 0 3px #7c4dff!important}
+.gobadge{display:block;background:#7c4dff;color:#fff;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;margin-bottom:4px}
+.vn{font-size:13px;margin-top:6px;line-height:1.6}.vn .vt{display:inline-flex;align-items:center;gap:3px;margin-right:8px}
+.vbtn{min-height:34px;font-size:13px;padding:0 8px;margin-top:6px;width:100%}.vbtn.on{background:#7c4dff;color:#fff;border-color:#7c4dff}
+.vareas{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.vab{min-height:28px;width:28px;padding:0;border-radius:50%;color:#fff;font-size:12px;border:2px solid transparent;opacity:.5}.vab.on{opacity:1;border-color:var(--ink)}
+.namebox{position:fixed;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:30;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gtag.pow{background:var(--snow)!important}
+.cheers{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);z-index:40;padding:16px}
+.cheers .cc{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px 26px 20px;text-align:center;max-width:320px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.cheers h3{font:700 32px/1.05 "Barlow Condensed",sans-serif;color:#7c4dff;margin:4px 0}
+.cheers p{margin:0 0 12px}.cheers svg{width:130px;height:190px;overflow:visible}
+.can .tab{transform-origin:50px 52px;animation:pop .45s .2s ease-out forwards}
+.can .cap{transform-origin:60px 56px;transform:scaleY(0);animation:rise 1.1s .5s ease-out forwards}
+.can .b{animation:fizz 1.4s ease-out infinite;opacity:0}
+.can .b:nth-child(2){animation-delay:.3s}.can .b:nth-child(3){animation-delay:.6s}.can .b:nth-child(4){animation-delay:.9s}.can .b:nth-child(5){animation-delay:1.1s}.can .b:nth-child(6){animation-delay:.45s}
+@keyframes pop{to{transform:rotate(-40deg)}}
+@keyframes rise{to{transform:scaleY(1)}}
+@keyframes fizz{0%{transform:translateY(18px) scale(.4);opacity:0}25%{opacity:1}100%{transform:translateY(-46px) scale(1.15);opacity:0}}.gtag.pow .flk{color:#fff}
 .gtag.sun{background:#f5c518!important;color:#2b2d30!important}
 .bird{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.3em;margin-left:3px}
 .wd.good:not(.pow){border-color:#f5c518;box-shadow:inset 0 0 0 2px #f5c518}
@@ -326,7 +345,7 @@ form.log input{width:9em}form.log input[type=text]{flex:1;min-width:8em}
 footer{border-top:1px solid var(--line)}
 </style>
 <footer class="band src" id="sources">
-  <div id="sharebox" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;color:var(--ink)"><h3 style="margin:0 0 4px">Public website</h3><p class="small mute" style="margin:0">Publishes a read-only copy of this page to GitHub Pages, updated each time this app refreshes. The access code stays on this computer.</p><form id="ghf" onsubmit="return false" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><input id="ghrepo" placeholder="username/pass-snow" aria-label="GitHub repository" style="flex:1;min-width:12em"><input id="ghtok" type="password" placeholder="GitHub access code" aria-label="GitHub access code" autocomplete="off" style="flex:1;min-width:12em"><button type="submit">Save and publish</button></form><p class="small" id="ghst" style="margin:6px 0 0">Set this up in the Pass Snow Tracker desktop app: open it, press Refresh now and allow access, then fill in the two boxes.</p></div>
+  <div id="sharebox" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;color:var(--ink)"><h3 style="margin:0 0 4px">Public website</h3><p class="small mute" style="margin:0">Publishes a read-only copy of this page to GitHub Pages, updated each time this app refreshes. The access code stays on this computer.</p><form id="ghf" onsubmit="return false" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><input id="ghrepo" placeholder="username/pass-snow" aria-label="GitHub repository" style="flex:1;min-width:12em"><input id="ghtok" type="password" placeholder="GitHub access code" aria-label="GitHub access code" autocomplete="off" style="flex:1;min-width:12em"><input id="ghvotes" placeholder="Votes link (https://script.google.com/…/exec)" aria-label="Votes link" style="flex-basis:100%"><button type="submit">Save and publish</button></form><p class="small" id="ghst" style="margin:6px 0 0">Set this up in the Pass Snow Tracker desktop app: open it, press Refresh now and allow access, then fill in the two boxes.</p></div>
   <p class="small" style="color:var(--ink)">Press and hold any section, then drag it up or down to rearrange the page. Your layout is saved on this device. <button id="resetlay" type="button" style="min-height:36px;font-size:14px;margin-left:6px">Reset layout</button></p>
   <h2 style="color:var(--ink)">Where the numbers come from</h2>
   <p>Hourly temperature, precipitation and freezing level from seven models through Open-Meteo, each run for this exact spot and elevation: ECMWF IFS, NOAA's National Blend of Models (NBM), Canadian GEM, German ICON, UK Met Office, NOAA GFS and, for the first 48 hours, the HRRR. The National Weather Service's own gridpoint snowfall (the Seattle forecasters' numbers) is added as an eighth line. The summit temperature, weather and road report come from WSDOT's Traveler Information API. Snow depth at Stampede Pass SNOTEL (3,850 ft) is shown for reference.</p>
@@ -335,7 +354,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json"}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:""}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -708,9 +727,10 @@ function renderWeek(today,w){
     const pv=dayBlend(resort,addDays(today,i-1),w,today),fresh=(pv?pv.s:0)*0.6+s*0.6,cloud=nc?cc/nc:null,sunny=cloud!=null&&cloud<40&&r<0.05&&s<0.2;
     const heavy=rc&&rc.k==='heavy',windy=wc&&wc.k==='intense',good=!heavy&&!windy&&(fresh>=4||sunny);
     const bcls=heavy?' wet':windy?' windy':good?(fresh>=4?' good pow':' good'):'',tag=good?(fresh>=4?'Powder day':'Bluebird Day'):'';
+    const vs=VOTES.filter(v=>v.day===d),go=vs.length>=2;
     const word=s>=6?'Big snow':s>=1?'Snow':s>=0.2?'Flurries':wet?'Rain':'Dry';
-    h+='<div class="wd'+bcls+'">'+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nf?'<div class="slv">Snow level '+(Math.max(0,Math.round((fz/nf-1000)/100)*100)).toLocaleString()+' ft</div>':'')+areaDots(d)+'</div>'}
-  $('wk').innerHTML=h;
+    h+='<div class="wd'+bcls+(go?' go':'')+'">'+(go?goBadge(vs):'')+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nf?'<div class="slv">Snow level '+(Math.max(0,Math.round((fz/nf-1000)/100)*100)).toLocaleString()+' ft</div>':'')+areaDots(d)+voteBlock(d,vs)+'</div>'}
+  $('wk').innerHTML=h;renderVme();
 }
 let resortRep=null;try{const c=localStorage.getItem('ps_rep');if(c)resortRep=JSON.parse(c)}catch(e){}
 function renderResort(){
@@ -877,7 +897,7 @@ function renderReport(){
   const st=r.ops&&r.ops.status;if(st)hl.push(['\u{1F3BF}',(/open/i.test(st)?'Resort open':'Resort '+st.toLowerCase())+(r.ops.liftsTotal?' · '+(r.ops.liftsOpen||0)+' of '+r.ops.liftsTotal+' lifts':'')]);
   for(const [re,f] of RULES){const m=re.exec(all);if(m){const x=f(m);if(!seen.has(x[1])){seen.add(x[1]);hl.push(x)}}}
   el.innerHTML=(hl.length?'<ul class="hl">'+hl.map(x=>'<li><span class="ic">'+x[0]+'</span>'+esc(x[1])+'</li>').join('')+'</ul>':'')
-    +r.notes.map(n=>'<details class="srn"'+(n.name==='Summit'?' open':'')+'><summary>'+esc(n.name)+' report</summary><div class="srt">'+esc(n.text)+'</div></details>').join('')
+    +r.notes.map(n=>'<details class="srn"><summary>'+esc(n.name)+' report</summary><div class="srt">'+esc(n.text)+'</div></details>').join('')
     +'<p class="small"><a href="https://www.summitatsnoqualmie.com/conditions" target="_blank" rel="noopener" style="color:var(--snow)">Read it on the Summit site</a></p>';
 }
 function nwsLine(d){const fc=snap.res[resort]&&snap.res[resort].fc;if(!fc)return '';let lo=0,hi=0,any=false;
@@ -914,11 +934,11 @@ function notifyAlerts(){
 /* ---------- public website on GitHub Pages ---------- */
 const STATIC=window.PS_STATIC||null;
 async function staticLoop(){
-  document.body.classList.add('static');
+  document.body.classList.add('static');installUI();
   const load=async()=>{try{const r=await fetch(STATIC.data+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
     if(j.snap)snap=j.snap;if(j.live)live=j.live;if(j.resort)resortRep=j.resort;if(Array.isArray(j.obs))obs=j.obs;
     render();renderObs();renderLive();renderResort();setAct('')}catch(e){setAct('Couldn’t load the latest data: '+e.message)}};
-  await load();setInterval(load,3*60e3);
+  await load();setInterval(load,3*60e3);loadVotes();setInterval(loadVotes,60e3);
 }
 const GHF='~/.pass-snow/github.json';let gh=null,ghBusy=false,lastPush='';
 const ghSt=t=>{const e=$('ghst');if(e)e.textContent=t};
@@ -931,14 +951,45 @@ async function ghApi(method,path,body,tmp){
   const code=+String(r.stdout||'').trim().slice(-3)||0;let j=null;try{j=JSON.parse(await D.fs.readFile(o,'utf8'))}catch(e){}
   return {code,j};
 }
+const b64u=s=>btoa(unescape(encodeURIComponent(s)));
+async function putFile(tmp,R,path,b64){const cur=await ghApi('GET',R+'/contents/'+path+'?ref=main',null,tmp);
+  need(await ghApi('PUT',R+'/contents/'+path,Object.assign({message:'Update '+path,content:b64,branch:'main'},cur.code===200&&cur.j&&cur.j.sha?{sha:cur.j.sha}:{}),tmp),'Publishing '+path)}
+function iconPng(n){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),k=n/256;x.fillStyle='#2b2d30';x.fillRect(0,0,n,n);
+  x.fillStyle='#eef5f1';x.beginPath();x.moveTo(20*k,210*k);x.lineTo(110*k,70*k);x.lineTo(150*k,130*k);x.lineTo(180*k,95*k);x.lineTo(236*k,210*k);x.fill();
+  x.fillStyle='#5aa2ff';[[70,50],[190,45],[130,30]].forEach(([a,b])=>{x.beginPath();x.arc(a*k,b*k,9*k,0,7);x.fill()});return c.toDataURL('image/png').split(',')[1]}
+async function pushPwa(tmp,R){let k='';try{k=localStorage.getItem('ps_pwa')||''}catch(e){}if(k==='v1:'+gh.repo)return;
+  const man=JSON.stringify({name:'Pass Snow Tracker',short_name:'Pass Snow',start_url:'./',scope:'./',display:'standalone',background_color:'#121314',theme_color:'#2b2d30',icons:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+  await putFile(tmp,R,'manifest.webmanifest',b64u(man));
+  await putFile(tmp,R,'sw.js',b64u("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});"));
+  await putFile(tmp,R,'icon-192.png',iconPng(192));await putFile(tmp,R,'icon-512.png',iconPng(512));await putFile(tmp,R,'apple-touch-icon.png',iconPng(180));
+  try{localStorage.setItem('ps_pwa','v1:'+gh.repo)}catch(e){}}
+function installUI(){
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+  let dp=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+  const btn=document.createElement('button');btn.type='button';btn.className='ibtn';btn.textContent='Install app';$('act').before(btn);
+  window.addEventListener('appinstalled',()=>{btn.remove();help.hidden=true});
+  const help=document.createElement('div');help.className='inst';help.hidden=true;document.querySelector('.top .band').appendChild(help);
+  const share='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  btn.onclick=async()=>{
+    if(dp){const e=dp;dp=null;e.prompt();try{const c=await e.userChoice;if(c&&c.outcome==='accepted')btn.remove()}catch(_){}return}
+    const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const msg=ios?'Tap <b>Share</b> '+share+(/CriOS/.test(ua)?' at the top right':' at the bottom of the screen')+', scroll down and choose <b>Add to Home Screen</b>, then tap <b>Add</b>.'
+      :/Android/.test(ua)?'Tap the browser menu <b>⋮</b> at the top right, then <b>Add to Home screen</b> or <b>Install app</b>.'
+      :'Open your browser menu and choose <b>Install Pass Snow Tracker</b>, or the install icon at the right end of the address bar.';
+    help.innerHTML='<span>'+msg+'</span><button type="button" class="ix" aria-label="Close">✕</button>';help.hidden=false;
+    help.querySelector('.ix').onclick=()=>{help.hidden=true}};
+}
 function hashStr(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 async function pushSite(tmp,R){
+  await pushPwa(tmp,R);
   const S='<'+'script';let src='';
   try{src=await (await fetch('index.html',{cache:'no-store'})).text()}catch(e){}
   if(src.indexOf(S+' id="app">')<0){try{src=await (await fetch(location.pathname,{cache:'no-store'})).text()}catch(e){}}
   if(src.indexOf(S+' id="app">')<0)throw new Error('couldn’t read the page source');
   let html=src.replace(new RegExp(S+'\\b(?![^>]*id="app")[^>]*>[\\s\\S]*?<\\/script>','gi'),'').replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi,'');
-  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json"}<'+'/script>\n'+S+' id="app">');
+  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json",votes:'+JSON.stringify(gh.votes||'')+'}<'+'/script>\n'+S+' id="app">');
+  html=html.replace('</'+'head>','<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pass Snow"><meta name="theme-color" content="#2b2d30">\n</'+'head>');
   const hh=hashStr(html+gh.repo);let prev='';try{prev=localStorage.getItem('ps_sitehash')||''}catch(e){}
   if(hh===prev)return;
   const cur=await ghApi('GET',R+'/contents/index.html?ref=main',null,tmp);
@@ -967,14 +1018,56 @@ async function ghInit(){
   const st=await D.permissions.state('full-access').catch(()=>'unavailable');
   if(st!=='granted'){ghSt('Press Refresh now at the top and allow access, then fill in the two boxes.');}
   else{try{gh=JSON.parse(await D.fs.readFile(GHF,'utf8'))}catch(e){gh=null}}
-  if(gh&&gh.repo){$('ghrepo').value=gh.repo;ghSt('Publishing to '+siteUrl());pushData()}else ghSt('Not set up yet.');
+  if(gh&&gh.repo){$('ghrepo').value=gh.repo;$('ghvotes').value=gh.votes||'';loadVotes();if(!vInt)vInt=setInterval(loadVotes,60e3);ghSt('Publishing to '+siteUrl());pushData()}else ghSt('Not set up yet.');
   $('ghf').onsubmit=async ev=>{ev.preventDefault();
     const repo=$('ghrepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/+$/,''),tok=$('ghtok').value.trim();
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSt('Enter the repository as username/name.');return}
-    const next={repo,token:tok||(gh&&gh.token)||''};if(!next.token){ghSt('Paste the access code too.');return}
+    const next={repo,token:tok||(gh&&gh.token)||'',votes:$('ghvotes').value.trim()||(gh&&gh.votes)||''};if(!next.token){ghSt('Paste the access code too.');return}
     try{await D.fs.mkdir('~/.pass-snow',{recursive:true});await D.fs.writeFile(GHF,JSON.stringify(next),'utf8');gh=next;$('ghtok').value='';lastPush='';try{localStorage.removeItem('ps_sitehash')}catch(e){}ghSt('Saved. Publishing…');pushData()}
     catch(e){ghSt('Couldn’t save: '+e.message)}};
 }
+
+/* ---------- ski-day votes ---------- */
+let VOTES=[],vInt=null;
+const VURL=()=>STATIC?(STATIC.votes||''):((gh&&gh.votes)||'');
+const myName=()=>{try{return localStorage.getItem('ps_name')||''}catch(e){return ''}};
+async function voteCall(qs){const u=VURL();if(!u)return null;const url=u+(u.indexOf('?')>=0?'&':'?')+qs+'&t='+Date.now();
+  if(STATIC){const r=await fetch(url);return r.json()}
+  if(D&&D.childProcess){const tmp=await D.os.tmpdir(),f=tmp+'/passsnow_votes.json';const r=await D.childProcess.exec('curl -sL --max-time 30 -o "'+f+'" "'+url+'"',{timeout:40000});if(r.code!==0)throw new Error('curl '+r.code);return JSON.parse(await D.fs.readFile(f,'utf8'))}
+  return null}
+async function loadVotes(){try{const j=await voteCall('action=list');if(j&&Array.isArray(j.votes)){VOTES=j.votes;if(snap)render();checkGo()}}catch(e){console.error('votes',e)}}
+async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOTES.findIndex(v=>v.day===d&&v.name.toLowerCase()===n.toLowerCase());
+  if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();
+  try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}}
+  catch(e){setAct('Your vote didn’t save. Try again.')}}
+function goBadge(vs){const c={};vs.forEach(v=>{if(v.area)c[v.area]=(c[v.area]||0)+1});const lead=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+  return '<span class="gobadge">🍺 Shred session locked · '+vs.length+' in'+(lead&&AREAS[lead]?' · '+esc(AREAS[lead].replace(/ \(.*\)/,'')):'')+'</span>'}
+function voteBlock(d,vs){if(!VURL())return '';const me=myName().toLowerCase(),mine=me&&vs.find(v=>v.name.toLowerCase()===me);let h='';
+  if(vs.length)h+='<div class="vn">'+vs.map(v=>'<span class="vt">🎿 '+esc(v.name)+(v.area&&AC[v.area]?' <i class="dot" style="background:'+AC[v.area].c+';width:16px;height:16px;font-size:10px">'+AC[v.area].l+'</i>':'')+'</span>').join('')+'</div>';
+  h+='<button type="button" class="vbtn'+(mine?' on':'')+'" data-vday="'+d+'">'+(mine?'✓ You’re in':'🎿 I’m in')+'</button>';
+  if(mine&&snap&&snap.hours){const keys=Object.keys(AREAS).filter(k=>{const a=snap.hours.areas.find(x=>x.name===k),x=a&&a.days.find(y=>y.d===d);return x&&x.st==='OPEN'});
+    if(keys.length)h+='<div class="vareas">'+keys.map(k=>'<button type="button" class="vab'+(mine.area===k?' on':'')+'" data-vday="'+d+'" data-varea="'+k+'" style="background:'+AC[k].c+'" title="'+esc(AREAS[k])+'">'+AC[k].l+'</button>').join('')+'</div>'}
+  return h}
+function renderVme(){const el=$('vme');if(!el)return;
+  if(!VURL()){el.textContent=STATIC?'':'Ski-day voting works on the public website, and here once the votes link is saved in the Public website box.';return}
+  const n=myName();el.innerHTML='Tap <b>🎿 I’m in</b> on any day you can go; tap it again to drop out. Two or more people lock in a <b style="color:#7c4dff">shred session</b>. Once you’re in, tap a base-area letter to say where. '+(n?'Voting as <b>'+esc(n)+'</b> · <a href="#" class="vchg" style="color:var(--snow)">change name</a>':'')}
+function askName(cb){let b=document.querySelector('.namebox');if(b)b.remove();b=document.createElement('form');b.className='namebox';
+  b.innerHTML='<label for="vnm" style="flex-basis:100%;font-weight:600">Your name for ski votes</label><input id="vnm" maxlength="30" autocomplete="given-name" style="flex:1;min-width:10em"><button type="submit">Save</button><button type="button" class="vx">Cancel</button>';
+  document.body.appendChild(b);const i=b.querySelector('#vnm');i.value=myName();i.focus();b.querySelector('.vx').onclick=()=>b.remove();
+  b.onsubmit=ev=>{ev.preventDefault();const v=i.value.trim().slice(0,30);if(!v)return;try{localStorage.setItem('ps_name',v)}catch(e){}b.remove();render();if(cb)cb()}}
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('.vab');if(a){const n=myName().toLowerCase(),cur=VOTES.find(v=>v.day===a.dataset.vday&&v.name.toLowerCase()===n);sendVote(a.dataset.vday,cur&&cur.area===a.dataset.varea?'':a.dataset.varea,false);return}
+  const b=e.target.closest&&e.target.closest('.vbtn');if(b){const d=b.dataset.vday;const go=()=>{const n=myName().toLowerCase(),mine=VOTES.find(v=>v.day===d&&v.name.toLowerCase()===n);sendVote(d,'',!!mine)};myName()?go():askName(go);return}
+  if(e.target.closest&&e.target.closest('.vchg')){e.preventDefault();askName()}});
+
+const CAN='<svg class="can" viewBox="0 0 120 200" aria-hidden="true"><g fill="#fff" stroke="#d9dde2" stroke-width="1.5"><circle class="b" cx="48" cy="40" r="7"/><circle class="b" cx="64" cy="34" r="9"/><circle class="b" cx="78" cy="42" r="6"/><circle class="b" cx="56" cy="30" r="5"/><circle class="b" cx="72" cy="26" r="6"/></g><path class="cap" d="M30 58c0-14 8-20 14-18 3-9 14-12 20-6 6-6 18-3 20 6 7-1 10 8 6 18z" fill="#fffdf5" stroke="#e6dcc0" stroke-width="1.5"/><rect x="28" y="56" width="64" height="128" rx="10" fill="#c9cdd2"/><rect x="28" y="56" width="64" height="12" rx="5" fill="#9aa0a6"/><rect x="28" y="96" width="64" height="46" fill="#b3202a"/><text x="60" y="124" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-size="17" font-weight="700">SHRED</text><rect x="28" y="170" width="64" height="14" rx="5" fill="#9aa0a6"/><rect class="tab" x="50" y="48" width="20" height="6" rx="3" fill="#7d838a"/></svg>';
+function cheers(d,n){if(document.querySelector('.cheers'))return;const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
+  o.innerHTML='<div class="cc">'+CAN+'<h3>Shred session locked!</h3><p>'+esc(d===today?'Today':dow(d)+' '+md(d))+' · '+n+' people in</p><button type="button">Let’s go</button></div>';
+  document.body.appendChild(o);o.onclick=()=>o.remove();setTimeout(()=>o.remove(),7000)}
+function checkGo(){const today=localDate(new Date());let seen=[];try{seen=JSON.parse(localStorage.getItem('ps_gone')||'[]')}catch(e){}
+  const c={};VOTES.forEach(v=>{c[v.day]=(c[v.day]||0)+1});
+  const nd=Object.keys(c).filter(d=>c[d]>=2&&d>=today&&seen.indexOf(d)<0).sort()[0];
+  if(nd){seen.push(nd);try{localStorage.setItem('ps_gone',JSON.stringify(seen.slice(-40)))}catch(e){}cheers(nd,c[nd])}}
 
 /* ---------- press and hold to rearrange sections ---------- */
 {
