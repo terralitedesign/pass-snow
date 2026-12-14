@@ -404,7 +404,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:"3651311558"}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:"147057359"}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -1167,7 +1167,7 @@ $('qr').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(
 
 /* ---------- beer meter ---------- */
 var BEERS=[],BEER_KEY='',BEER_DRAG=false,LAST_B='';
-const BTIERS=[[0,'Designated driver 🚗'],[1,'Just a taste'],[2,'Après warm-up'],[4,'Solid sesh 🤙'],[6,'Send it 🚀'],[8,'Liver says no 💀'],[10,'Absolute legend 🏆']];
+const BTIERS=[[0,'Designated driver 🚗'],[1,'Just a taste 🤏'],[2,'Warming up the liver 🍺'],[3,'Lift line buzz 🎿'],[4,'Solid sesh 🤙'],[5,'Now talking politics 🗳️'],[6,'Send it 🚀'],[7,'Yard sale incoming 💥'],[8,'Liver says no 💀'],[9,'Calling in sick tomorrow 🤒'],[10,'Absolute legend 🏆']];
 function beerDay(){const today=localDate(new Date()),days=[...new Set(VOTES.map(v=>v.day))].filter(d=>d>=today).sort();if(!days.length)return null;
   const lk=days.find(d=>lockOf(VOTES.filter(v=>v.day===d)));if(lk)return lk;const me=myName().toLowerCase(),mine=me&&days.find(d=>VOTES.some(v=>v.day===d&&v.name.toLowerCase()===me));return mine||days[0]}
 function packs(t){if(!t)return '0';const c=Math.floor(t/24),six=Math.ceil((t%24)/6);return (c?c+' case'+(c>1?'s':''):'')+(c&&six?' + ':'')+(six?six+' six-pack'+(six>1?'s':''):'')}
