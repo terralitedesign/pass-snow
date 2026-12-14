@@ -128,7 +128,7 @@ form.key{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}form.key input{flex
     <h2>The week ahead</h2>
     <p class="mute small" style="margin:0">Each day runs 6 AM to 6 AM, the way the forecasters split Today and Tonight, so tonight’s snow is part of today’s tile. The big number is the forecast blend; the small line under it is the forecasters’ own range.</p>
     <div class="wk" id="wk"></div>
-    <div class="wkey"><span><i class="bx" style="border-color:var(--snow)"></i>Powder day</span><span><i class="bx" style="border-color:#f5c518"></i>Bluebird day</span><span><i class="bx" style="border-color:var(--rain)"></i>Heavy rain</span><span><i class="bx" style="border-color:#7b858c"></i>High wind</span></div>
+    <div class="wkey"><span><i class="bx" style="border-color:var(--snow)"></i>Powder day</span><span><i class="bx" style="border-color:#f5c518"></i>Bluebird day</span><span><i class="bx" style="border-color:var(--hrain)"></i>Heavy rain</span><span><i class="bx" style="border-color:#7b858c"></i>High wind</span></div>
     <div class="wkey"><span>Base areas open:</span><span><i class="dot" style="background:#2D617B">H</i>Hyak</span><span><i class="dot" style="background:#285E3E">S</i>Silver Fir</span><span><i class="dot" style="background:#003B87">C</i>Summit Central</span><span><i class="dot" style="background:#26A2BE">W</i>Summit West</span><span><i class="dot" style="background:#6a9cb5">A</i>Alpental</span></div>
     <p class="small mute" id="vme" style="margin:10px 0 0"></p>
   </div>
@@ -156,12 +156,29 @@ form.key{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}form.key input{flex
 .chat li.me{align-self:flex-end;background:#ff5a1f;color:#fff;border-color:#ff5a1f}
 .chat .cm{font-size:12px;opacity:.75;font-weight:600}
 .chatf{display:flex;gap:8px}.chatf input{flex:1;min-width:0}
+.qr{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.qr button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:3px 11px;font:600 13px Barlow,sans-serif;cursor:pointer}
+.beer{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.beer .bmh{font:700 22px "Barlow Condensed",sans-serif}
+.beer .bm{display:flex;gap:16px;align-items:center;margin-top:6px}
+.beer .bcan{width:70px;height:118px;flex:none}
+.beer .bmeta{flex:1;min-width:0}
+.beer .bcnt{font:700 40px/1 "Barlow Condensed",sans-serif;color:#ff5a1f}.beer .bcnt small{font-size:17px;color:var(--ink);margin-left:4px}
+.beer .btier{font-weight:700;margin:2px 0 6px}
+.beer input[type=range]{width:100%;accent-color:#ff5a1f;height:28px;padding:0;border:0;background:none}
+.beer .bticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.beer .bcrew{margin-top:10px;font-size:14px}.beer .bcrew b{font-size:16px}
+.beer .bwho{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.beer .blab{font-weight:600;font-size:14px}.beer .bbox{margin-top:12px}
+.beer .btype{display:flex;gap:8px;margin-top:8px}.beer .btype input{flex:1;min-width:0}
+.beer .bstat{font-weight:700;margin-top:4px}.beer .bstat.ok{color:#2f9e5b}.beer .bstat.short{color:var(--hrain)}.beer .bwho span{background:light-dark(#fff3ec,#3a2a22);border:1px solid light-dark(#ffd3c0,#6b4434);border-radius:99px;padding:1px 9px;font-size:13px}
 </style>
 <section class="band" style="padding-top:0" id="chatsec"><div class="card">
   <h2>Trip chat</h2>
   <p class="mute small" id="chatnote" style="margin:0">Plan the day here.</p>
   <ul class="chat" id="chat"></ul>
+  <div id="qr" class="qr" hidden></div>
   <form id="chatf" class="chatf" onsubmit="return false"><input id="chati" maxlength="500" placeholder="Message" aria-label="Message" autocomplete="off"><button type="submit">Send</button></form>
+  <div id="beer" class="beer"></div>
 </div></section>
 <section class="band" style="padding-top:0" id="bestsec"><div class="card"><h2>Best days this week</h2><div id="best"></div></div></section>
 <style>
@@ -283,6 +300,12 @@ svg text{font:12px Barlow,sans-serif;fill:var(--mute)}svg .v{fill:var(--ink);fon
 .wd.good{border-color:#2f9e5b;box-shadow:inset 0 0 0 2px #2f9e5b}
 .wd.good.pow{border-color:var(--snow);box-shadow:inset 0 0 0 2px var(--snow)}
 .wd.windy{border-color:#7b858c;box-shadow:inset 0 0 0 2px #7b858c}
+:root{--hrain:light-dark(#8f1d2c,#e2586b)}
+.rn.heavy,.wd .rn.heavy,.rbad.heavy{background:var(--hrain)!important;color:#fff!important}
+.wd.wet{border-color:var(--hrain)!important;box-shadow:inset 0 0 0 2px var(--hrain)!important}
+.wd .joke{font-size:13px;font-weight:700;color:var(--hrain);margin-top:2px}
+.wd .joke.pow{color:var(--snow);margin:0 0 2px}
+.wd .joke.chow{color:light-dark(#7a6a55,#c9b79c);margin:0 0 2px}
 .wd.go{border-color:#ff5a1f!important;box-shadow:inset 0 0 0 3px #ff5a1f!important}
 .gobadge{display:block;background:#ff5a1f;color:#fff;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;margin-bottom:4px}
 .vn{font-size:13px;margin-top:6px;line-height:1.6}.vn .vt{display:inline-flex;align-items:center;gap:3px;margin-right:8px}
@@ -381,7 +404,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:1797276125197}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:"568405062"}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -757,7 +780,7 @@ function renderWeek(today,w){
     const bcls=heavy?' wet':windy?' windy':good?(fresh>=4?' good pow':' good'):'',tag=good?(fresh>=4?'Powder day':'Bluebird Day'):'';
     const vs=VOTES.filter(v=>v.day===d),go=!!lockOf(vs);
     const word=s>=6?'Big snow':s>=1?'Snow':s>=0.2?'Flurries':wet?'Rain':'Dry';
-    h+='<div class="wd'+bcls+(go?' go':'')+'">'+(go?goBadge(vs):'')+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nd2&&nn?'<div class="slv">Snow level<br><span class="sl2">Day '+slFt(fd/nd2)+'</span><br><span class="sl2">Night '+slFt(fn/nn)+'</span></div>':nf?'<div class="slv">Snow level '+slFt(fz/nf)+'</div>':'')+areaDots(d)+voteBlock(d,vs)+'</div>'}
+    h+='<div class="wd'+bcls+(go?' go':'')+'">'+(go?goBadge(vs):'')+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+(tag==='Powder day'?'<div class="joke pow">Get knee deep in pussy ❄️</div>':(s>=1&&!heavy&&nt&&tx/nt>=33?'<div class="joke chow">Snoqueezy thick chowder 🥣</div>':''))+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>'+(rc.k==='heavy'?'<div class="joke">Wetter than a pussy 💦</div>':''):'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nd2&&nn?'<div class="slv">Snow level<br><span class="sl2">Day '+slFt(fd/nd2)+'</span><br><span class="sl2">Night '+slFt(fn/nn)+'</span></div>':nf?'<div class="slv">Snow level '+slFt(fz/nf)+'</div>':'')+areaDots(d)+voteBlock(d,vs)+'</div>'}
   $('wk').innerHTML=h;renderVme();
 }
 let resortRep=null;try{const c=localStorage.getItem('ps_rep');if(c)resortRep=JSON.parse(c)}catch(e){}
@@ -1017,9 +1040,9 @@ async function pushSite(tmp,R){
   if(src.indexOf(S+' id="app">')<0){try{src=await (await fetch(location.pathname,{cache:'no-store'})).text()}catch(e){}}
   if(src.indexOf(S+' id="app">')<0)throw new Error('couldn’t read the page source');
   let html=src.replace(new RegExp(S+'\\b(?![^>]*id="app")[^>]*>[\\s\\S]*?<\\/script>','gi'),'').replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi,'');
-  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json",votes:'+JSON.stringify(gh.votes||'')+',build:'+Date.now()+'}<'+'/script>\n'+S+' id="app">');
+  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json",votes:'+JSON.stringify(gh.votes||'')+',build:"__PSB__"}<'+'/script>\n'+S+' id="app">');
   html=html.replace('</'+'head>','<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pass Snow"><meta name="theme-color" content="#2b2d30">\n</'+'head>');
-  const hh=hashStr(html+gh.repo);let prev='';try{prev=localStorage.getItem('ps_sitehash')||''}catch(e){}
+  const hh=hashStr(html+gh.repo);html=html.replace('__PSB__',hh);let prev='';try{prev=localStorage.getItem('ps_sitehash')||''}catch(e){}
   if(hh===prev)return;
   const cur=await ghApi('GET',R+'/contents/index.html?ref=main',null,tmp);
   need(await ghApi('PUT',R+'/contents/index.html',Object.assign({message:'Update page',content:btoa(unescape(encodeURIComponent(html))),branch:'main'},cur.code===200&&cur.j&&cur.j.sha?{sha:cur.j.sha}:{}),tmp),'Publishing the page');
@@ -1067,7 +1090,7 @@ async function voteCall(qs){const u=VURL();if(!u)return null;const url=u+(u.inde
   if(STATIC){const r=await fetch(url);return r.json()}
   if(D&&D.childProcess){const tmp=await D.os.tmpdir(),f=tmp+'/passsnow_votes.json';const r=await D.childProcess.exec('curl -sL --max-time 30 -o "'+f+'" "'+url+'"',{timeout:40000});if(r.code!==0)throw new Error('curl '+r.code);return JSON.parse(await D.fs.readFile(f,'utf8'))}
   return null}
-async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){const cs=JSON.stringify(j.comments);if(cs!==LAST_C){LAST_C=cs;COMMENTS=j.comments;renderChat()}}if(j&&Array.isArray(j.votes)){const vs=JSON.stringify(j.votes);if(vs!==LAST_V){LAST_V=vs;VOTES=j.votes;if(snap)render()}checkGo()}}catch(e){console.error('votes',e)}}
+async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){const cs=JSON.stringify(j.comments);if(cs!==LAST_C){LAST_C=cs;COMMENTS=j.comments;renderChat()}}if(j&&Array.isArray(j.beers)){const bs=JSON.stringify(j.beers);if(bs!==LAST_B){LAST_B=bs;BEERS=j.beers}}if(j&&Array.isArray(j.votes)){const vs=JSON.stringify(j.votes);if(vs!==LAST_V){LAST_V=vs;VOTES=j.votes;if(snap)render()}checkGo()}if(typeof renderBeer==='function')renderBeer()}catch(e){console.error('votes',e)}}
 var LAST_V='',LAST_C='';
 async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOTES.findIndex(v=>v.day===d&&v.name.toLowerCase()===n.toLowerCase());
   if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();checkGo();
@@ -1076,7 +1099,7 @@ async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOT
 function areasOf(s){s=String(s||'');const out=[];s.split(',').forEach(p=>{p=p.trim();if(!p)return;if(AC[p]){out.push(p);return}const low=p.toLowerCase();Object.keys(AC).forEach(k=>{if(low.indexOf(k.toLowerCase())>=0&&out.indexOf(k)<0)out.push(k)})});return out.slice(0,2)}
 function lockOf(vs){const c={};vs.forEach(v=>areasOf(v.area).forEach(a=>{(c[a]=c[a]||[]).push(v.name)}));
   const k=Object.keys(c).filter(a=>c[a].length>=2).sort((a,b)=>c[b].length-c[a].length)[0];if(k)return {area:k,names:c[k]};
-  const d=vs[0]&&vs[0].day,open=d&&snap&&snap.hours&&snap.hours.areas.some(x=>x.days.some(y=>y.d===d&&y.st==='OPEN'));return vs.length>=2&&!open?{area:'',names:vs.map(v=>v.name)}:null}
+  if(!snap||!snap.hours)return null;const d=vs[0]&&vs[0].day,open=d&&snap&&snap.hours&&snap.hours.areas.some(x=>x.days.some(y=>y.d===d&&y.st==='OPEN'));return vs.length>=2&&!open?{area:'',names:vs.map(v=>v.name)}:null}
 function areaName(k){return AREAS[k]?AREAS[k].replace(/ \(.*\)/,''):k}
 function goBadge(vs){const L=lockOf(vs);if(!L)return '';
   return '<span class="gobadge">'+CANI+'Shred Sesh Locked · '+L.names.length+' in'+(L.area?' · '+esc(areaName(L.area)):'')+'</span>'}
@@ -1109,20 +1132,25 @@ function cheers(d,n,ar){const old=document.querySelector('.cheers');if(old)old.r
   o.innerHTML='<div class="cc">'+snqArt()+'<h3>Snoqueezy Shred Sesh Locked!</h3><p><b>'+esc((d===today?'Today':dow(d)+' '+md(d))+(ar?' at '+areaName(ar):''))+'</b><br>'+esc(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0])+' '+(n.length>1?'are':'is')+' going</p><button type="button">Let’s go</button></div>';
   document.body.appendChild(o);o.onclick=()=>o.remove();
   const lb=o.querySelector('button');if(lb)lb.onclick=e=>{e.stopPropagation();o.remove();const f=$('chatf'),c=$('chat'),t=(f&&!f.hidden?f:c);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});const i=f&&f.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(_){}},500)}}
-const GO_SEEN={};
+var GO_SEEN=null;
 function goSig(a){return a.map(n=>String(n).toLowerCase()).sort().join('|')}
 function checkGo(){const today=localDate(new Date());const L={};
   [...new Set(VOTES.map(v=>v.day))].forEach(d=>{const x=lockOf(VOTES.filter(v=>v.day===d));if(x)L[d]=x});
+  let first=false;if(!GO_SEEN){let raw=null;try{raw=localStorage.getItem('ps_go2')}catch(e){}first=!raw;try{GO_SEEN=JSON.parse(raw||'{}')||{}}catch(e){GO_SEEN={}}}
   Object.keys(GO_SEEN).forEach(d=>{if(!L[d])delete GO_SEEN[d]});
-  const nd=Object.keys(L).filter(d=>d>=today&&!EDITING.has(d)).sort().find(d=>GO_SEEN[d]!==L[d].area+':'+goSig(L[d].names));
-  if(nd){GO_SEEN[nd]=L[nd].area+':'+goSig(L[nd].names);cheers(nd,L[nd].names,L[nd].area)}}
+  let nd=null;
+  Object.keys(L).filter(d=>d>=today&&!EDITING.has(d)).sort().forEach(d=>{const sig=L[d].area+':'+goSig(L[d].names),prev=GO_SEEN[d];if(prev===sig)return;
+    const pn=prev?(prev.split(':')[1]||'').split('|'):[],grew=L[d].names.some(n=>pn.indexOf(String(n).toLowerCase())<0);
+    GO_SEEN[d]=sig;if(!first&&grew&&!nd)nd=d});
+  try{localStorage.setItem('ps_go2',JSON.stringify(GO_SEEN))}catch(e){}
+  if(nd)cheers(nd,L[nd].names,L[nd].area)}
 async function checkBuild(){try{const b=window.PS_STATIC&&PS_STATIC.build;if(!b||document.visibilityState==='hidden')return;
-  const t=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/build:(\d+)/);
-  if(m&&+m[1]>b){let k='ps_rl_'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(_){return}location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+  const t=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/build:"?(\w+)"?/);
+  if(m&&m[1]!==String(b)&&m[1]!=='__PSB__'){let k='ps_rl_'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(_){return}location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 
 function renderChat(){const el=$('chat'),f=$('chatf'),note=$('chatnote');if(!el)return;
-  if(!VURL()){el.innerHTML='';f.hidden=true;note.textContent=STATIC?'Chat isn’t connected yet.':'Trip chat works on the public website, and here once the votes link is saved in the Public website box.';return}
-  f.hidden=false;note.textContent='Plan the day here. New messages show up within a few seconds.';
+  if(!VURL()){el.innerHTML='';f.hidden=true;$('qr').hidden=true;note.textContent=STATIC?'Chat isn’t connected yet.':'Trip chat works on the public website, and here once the votes link is saved in the Public website box.';return}
+  f.hidden=false;$('qr').hidden=false;note.textContent='Plan the day here. New messages show up within a few seconds.';
   const near=el.scrollHeight-el.scrollTop-el.clientHeight<60,me=myName().toLowerCase();
   const CL=COMMENTS.filter(c=>{const t=Date.parse(c.t);return isNaN(t)||Date.now()-t<14*864e5});
   el.innerHTML=CL.length?CL.map(c=>{const t=new Date(c.t);return '<li'+(me&&c.name.toLowerCase()===me?' class="me"':'')+'><div class="cm">'+esc(c.name)+' · '+esc(isNaN(t)?'':t.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))+'</div>'+esc(c.text)+'</li>'}).join(''):'<li class="mute" style="border:0;background:none">No messages yet. Say which day works for you.</li>';
@@ -1133,6 +1161,47 @@ async function sendChat(){const i=$('chati'),t=i.value.trim().slice(0,500);if(!t
   catch(e){setAct('Your message didn’t send. Try again.')}}
 $('chatf').onsubmit=ev=>{ev.preventDefault();sendChat()};
 renderChat();
+const QR=['⏰ What time are we leaving?','🚗 Who’s driving?','🙋 I can drive','📍 Meet at the base lodge?','🅿️ Where are we parking?','🍺 Who’s bringing beer?','🌭 What food are we cooking?','🏃 Running late'];
+$('qr').innerHTML=QR.map(q=>'<button type="button">'+esc(q)+'</button>').join('');
+$('qr').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const i=$('chati');i.value=b.textContent.replace(/^\S+\s/,'');i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}});
+
+/* ---------- beer meter ---------- */
+var BEERS=[],BEER_KEY='',BEER_DRAG=false,LAST_B='';
+const BTIERS=[[0,'Designated driver 🚗'],[1,'Just a taste'],[2,'Après warm-up'],[4,'Solid sesh 🤙'],[6,'Send it 🚀'],[8,'Liver says no 💀'],[10,'Absolute legend 🏆']];
+function beerDay(){const today=localDate(new Date()),days=[...new Set(VOTES.map(v=>v.day))].filter(d=>d>=today).sort();if(!days.length)return null;
+  const lk=days.find(d=>lockOf(VOTES.filter(v=>v.day===d)));if(lk)return lk;const me=myName().toLowerCase(),mine=me&&days.find(d=>VOTES.some(v=>v.day===d&&v.name.toLowerCase()===me));return mine||days[0]}
+function packs(t){if(!t)return '0';const c=Math.floor(t/24),six=Math.ceil((t%24)/6);return (c?c+' case'+(c>1?'s':''):'')+(c&&six?' + ':'')+(six?six+' six-pack'+(six>1?'s':''):'')}
+function beerCan(v){const h=Math.round(98*Math.min(v,10)/10);return '<svg class="bcan" viewBox="0 0 78 130" aria-hidden="true"><defs><clipPath id="bcl"><rect x="9" y="16" width="60" height="104" rx="9"/></clipPath></defs><g clip-path="url(#bcl)"><rect class="bfill" x="0" y="'+(120-h)+'" width="78" height="'+h+'" fill="#f5b41a"/><rect class="bfoam" x="0" y="'+(114-h)+'" width="78" height="6" fill="#fff8e1" opacity="'+(v?1:0)+'"/></g><rect x="9" y="16" width="60" height="104" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 16 Q19 6 29 5 H49 Q59 6 61 16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="31" y="8" width="16" height="4" rx="2" fill="currentColor"/><line x1="9" y1="34" x2="69" y2="34" stroke="currentColor" stroke-width="1.5" opacity=".35"/><line x1="9" y1="104" x2="69" y2="104" stroke="currentColor" stroke-width="1.5" opacity=".35"/></svg>'}
+function beerTotals(){const el=$('beer'),r=el.querySelector('.bdrink'),b=el.querySelector('.bbring');if(!r)return;const v=+r.value,w=+b.value,od=+el.dataset.od||0,ob=+el.dataset.ob||0;
+  const h=Math.round(98*Math.min(v,10)/10),f=el.querySelector('.bfill'),fo=el.querySelector('.bfoam');f.setAttribute('y',120-h);f.setAttribute('height',h);fo.setAttribute('y',114-h);fo.setAttribute('opacity',v?1:0);
+  el.querySelector('.bcnt span').textContent=v>=10?'10+':v;el.querySelector('.btier').textContent=BTIERS.filter(t=>v>=t[0]).pop()[1];el.querySelector('.bbn').textContent=w?w+' ('+packs(w)+')':'0';
+  const D=od+v,B=ob+w,st=el.querySelector('.bstat');el.querySelector('.bdt').textContent=D;el.querySelector('.bbt').textContent=B;
+  st.className='bstat '+(B>=D?(D?'ok':''):'short');st.textContent=!D&&!B?'Nobody’s weighed in yet':B>=D?'✅ Covered'+(B>D?' · '+(B-D)+' extra':''):'⚠️ Short '+(D-B)+' beers · about '+packs(D-B)}
+function renderBeer(force){const el=$('beer');if(!el)return;if(!VURL()){el.innerHTML='';BEER_KEY='';return}
+  if(!force&&(BEER_DRAG||(document.activeElement&&el.contains(document.activeElement))))return;
+  const d=beerDay(),me=myName();
+  if(!d){if(BEER_KEY!=='none'){BEER_KEY='none';el.innerHTML='<div class="bmh">🍺 Beer meter</div><p class="mute small" style="margin:0">Tap I’m in on a day to start the beer count.</p>'}return}
+  const all=BEERS.filter(b=>b.day===d),mine=all.find(b=>me&&b.name.toLowerCase()===me.toLowerCase()),v=mine?mine.n:0,w=mine?mine.b||0:0,k=mine?mine.k||'':'',rest=all.filter(b=>b!==mine);
+  const key=d+'|'+me+'|'+JSON.stringify(all);if(key===BEER_KEY&&!force)return;BEER_KEY=key;
+  el.dataset.od=rest.reduce((a,b)=>a+(b.n||0),0);el.dataset.ob=rest.reduce((a,b)=>a+(b.b||0),0);
+  const today=localDate(new Date()),dl=d===today?'today':dow(d)+' '+md(d),bringers=all.filter(b=>b.b>0),drinkers=all.filter(b=>b.n>0);
+  el.innerHTML='<div class="bmh">🍺 Beer meter · '+esc(dl)+'</div>'
+   +'<div class="bm">'+beerCan(v)+'<div class="bmeta"><div class="blab">How many are you drinking?</div><div class="bcnt"><span></span><small>beers</small></div><div class="btier"></div><input class="bdrink" type="range" min="0" max="10" step="1" value="'+Math.min(v,10)+'" aria-label="Beers you’re drinking"><div class="bticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10+</span></div></div></div>'
+   +'<div class="bbox"><div class="blab">How many are you bringing? <b class="bbn"></b></div><input class="bbring" type="range" min="0" max="48" step="6" value="'+w+'" aria-label="Beers you’re bringing"><div class="bticks"><span>0</span><span>12</span><span>24</span><span>36</span><span>48</span></div>'
+   +'<div class="btype"><input class="bkind" maxlength="30" placeholder="What kind? (Rainier, Coors Light, IPA…)" value="'+esc(k)+'" aria-label="Type of beer"><button type="button" class="bsave">Save</button></div></div>'
+   +'<div class="bcrew"><div><b>Drinking: <span class="bdt"></span></b> · <b>Bringing: <span class="bbt"></span></b></div><div class="bstat"></div>'
+   +(bringers.length?'<div class="bwho"><span class="mute small">Bringing:</span>'+bringers.map(b=>'<span>'+esc(b.name)+' · '+b.b+(b.k?' '+esc(b.k):'')+'</span>').join('')+'</div>':'')
+   +(drinkers.length?'<div class="bwho"><span class="mute small">Drinking:</span>'+drinkers.map(b=>'<span>'+esc(b.name)+' 🍺 '+b.n+'</span>').join('')+'</div>':'')+'</div>';
+  beerTotals();
+  const save=()=>{BEER_DRAG=false;sendBeer(d,+el.querySelector('.bdrink').value,+el.querySelector('.bbring').value,el.querySelector('.bkind').value.trim())};
+  el.querySelectorAll('input[type=range]').forEach(r=>{r.addEventListener('pointerdown',()=>{BEER_DRAG=true});r.addEventListener('touchstart',()=>{BEER_DRAG=true},{passive:true});r.addEventListener('input',beerTotals);r.addEventListener('change',save)});
+  el.querySelector('.bsave').addEventListener('click',save);el.querySelector('.bkind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save();e.target.blur()}})}
+async function sendBeer(d,n,b,k){const nm=myName();if(!nm){askName(()=>sendBeer(d,n,b,k));return}
+  const i=BEERS.findIndex(x=>x.day===d&&x.name.toLowerCase()===nm.toLowerCase()),o={day:d,name:nm,n,b,k};if(i>=0)BEERS[i]=o;else BEERS.push(o);BEER_KEY='';
+  if(document.activeElement&&$('beer').contains(document.activeElement))document.activeElement.blur();renderBeer(true);
+  try{const j=await voteCall('action=beer&day='+d+'&name='+encodeURIComponent(nm)+'&n='+n+'&b='+b+'&k='+encodeURIComponent(k||''));if(j&&Array.isArray(j.beers)){BEERS=j.beers;LAST_B=JSON.stringify(j.beers);BEER_KEY='';renderBeer()}}
+  catch(e){setAct('Your beer count didn’t save. Try again.')}}
+renderBeer();
 
 /* ---------- press and hold to rearrange sections ---------- */
 {
