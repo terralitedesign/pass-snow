@@ -1067,8 +1067,8 @@ async function voteCall(qs){const u=VURL();if(!u)return null;const url=u+(u.inde
   return null}
 async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;if(snap)render();checkGo()}}catch(e){console.error('votes',e)}}
 async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOTES.findIndex(v=>v.day===d&&v.name.toLowerCase()===n.toLowerCase());
-  if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();
-  try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}}
+  if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();if(!remove)checkGo();
+  try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}else{loadVotes()}}
   catch(e){setAct('Your vote didn’t save. Try again.')}}
 function areasOf(s){s=String(s||'');const out=[];s.split(',').forEach(p=>{p=p.trim();if(!p)return;if(AC[p]){out.push(p);return}const low=p.toLowerCase();Object.keys(AC).forEach(k=>{if(low.indexOf(k.toLowerCase())>=0&&out.indexOf(k)<0)out.push(k)})});return out.slice(0,2)}
 function goBadge(vs){const c={};vs.forEach(v=>areasOf(v.area).forEach(a=>{c[a]=(c[a]||0)+1}));const lead=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
