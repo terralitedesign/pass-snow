@@ -295,7 +295,7 @@ svg text{font:12px Barlow,sans-serif;fill:var(--mute)}svg .v{fill:var(--ink);fon
 .vareas{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.vab{min-height:28px;width:28px;padding:0;border-radius:50%;color:#fff;font-size:12px;border:2px solid transparent;opacity:.5}.vab.on{opacity:1;border-color:var(--ink)}
 .namebox{position:fixed;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:30;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .gtag.pow{background:var(--snow)!important}
-.cheers{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);z-index:40;padding:16px}
+.cheers{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;height:100dvh;display:grid;place-items:center;background:rgba(0,0,0,.5);z-index:9999;box-sizing:border-box;padding:16px}
 .cheers .cc{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px 26px 20px;text-align:center;max-width:320px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .cheers h3{font:700 32px/1.05 "Barlow Condensed",sans-serif;color:#ff5a1f;margin:4px 0}
 .cheers p{margin:0 0 12px}.cheers svg{width:130px;height:190px;overflow:visible}
@@ -380,7 +380,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec"}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:1797273584248}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -964,7 +964,7 @@ async function staticLoop(){
   const load=async()=>{try{const r=await fetch(STATIC.data+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
     if(j.snap)snap=j.snap;if(j.live)live=j.live;if(j.resort)resortRep=j.resort;if(Array.isArray(j.obs))obs=j.obs;
     render();renderObs();renderLive();renderResort();setAct('')}catch(e){setAct('Couldn’t load the latest data: '+e.message)}};
-  await load();setInterval(load,3*60e3);loadVotes();setInterval(loadVotes,20e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadVotes()});
+  await load();setInterval(load,3*60e3);loadVotes();setInterval(loadVotes,5e3);setInterval(checkBuild,60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadVotes()});
 }
 const GHF='~/.pass-snow/github.json';let gh=null,ghBusy=false,lastPush='';
 const ghSt=t=>{const e=$('ghst');if(e)e.textContent=t};
@@ -1015,7 +1015,7 @@ async function pushSite(tmp,R){
   if(src.indexOf(S+' id="app">')<0){try{src=await (await fetch(location.pathname,{cache:'no-store'})).text()}catch(e){}}
   if(src.indexOf(S+' id="app">')<0)throw new Error('couldn’t read the page source');
   let html=src.replace(new RegExp(S+'\\b(?![^>]*id="app")[^>]*>[\\s\\S]*?<\\/script>','gi'),'').replace(/<meta[^>]+http-equiv=["']?content-security-policy[^>]*>/gi,'');
-  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json",votes:'+JSON.stringify(gh.votes||'')+'}<'+'/script>\n'+S+' id="app">');
+  html=html.replace(S+' id="app">',S+'>window.PS_STATIC={data:"https://raw.githubusercontent.com/'+gh.repo+'/data/data.json",votes:'+JSON.stringify(gh.votes||'')+',build:'+Date.now()+'}<'+'/script>\n'+S+' id="app">');
   html=html.replace('</'+'head>','<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pass Snow"><meta name="theme-color" content="#2b2d30">\n</'+'head>');
   const hh=hashStr(html+gh.repo);let prev='';try{prev=localStorage.getItem('ps_sitehash')||''}catch(e){}
   if(hh===prev)return;
@@ -1047,7 +1047,7 @@ async function ghInit(){
   else{try{gh=JSON.parse(await D.fs.readFile(GHF,'utf8'))}catch(e){gh=null}}
   $('ghtok').placeholder=gh&&gh.token?'Access code saved on this computer ✓ (leave blank)':'GitHub access code';
   if(!$('ghrepo').value)$('ghrepo').value=(gh&&gh.repo)||'terralitedesign/pass-snow';
-  if(gh&&gh.repo){$('ghrepo').value=gh.repo;$('ghvotes').value=gh.votes||'';loadVotes();if(!vInt)vInt=setInterval(loadVotes,20e3);ghSt('Publishing to '+siteUrl());pushData()}else ghSt('Not set up yet.');
+  if(gh&&gh.repo){$('ghrepo').value=gh.repo;$('ghvotes').value=gh.votes||'';loadVotes();if(!vInt)vInt=setInterval(loadVotes,5e3);ghSt('Publishing to '+siteUrl());pushData()}else ghSt('Not set up yet.');
   $('ghf').onsubmit=async ev=>{ev.preventDefault();
     const repo=$('ghrepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/+$/,''),tok=$('ghtok').value.trim();
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ghSt('Enter the repository as username/name.');return}
@@ -1067,7 +1067,7 @@ async function voteCall(qs){const u=VURL();if(!u)return null;const url=u+(u.inde
   return null}
 async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;if(snap)render();checkGo()}}catch(e){console.error('votes',e)}}
 async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOTES.findIndex(v=>v.day===d&&v.name.toLowerCase()===n.toLowerCase());
-  if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();if(!remove)checkGo();
+  if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();checkGo();
   try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}else{loadVotes()}}
   catch(e){setAct('Your vote didn’t save. Try again.')}}
 function areasOf(s){s=String(s||'');const out=[];s.split(',').forEach(p=>{p=p.trim();if(!p)return;if(AC[p]){out.push(p);return}const low=p.toLowerCase();Object.keys(AC).forEach(k=>{if(low.indexOf(k.toLowerCase())>=0&&out.indexOf(k)<0)out.push(k)})});return out.slice(0,2)}
@@ -1098,19 +1098,23 @@ document.addEventListener('click',e=>{
 
 const CAN='<svg class="can" viewBox="0 0 120 200" aria-hidden="true"><g fill="#fff" stroke="#d9dde2" stroke-width="1.5"><circle class="b" cx="48" cy="40" r="7"/><circle class="b" cx="64" cy="34" r="9"/><circle class="b" cx="78" cy="42" r="6"/><circle class="b" cx="56" cy="30" r="5"/><circle class="b" cx="72" cy="26" r="6"/></g><path class="cap" d="M30 58c0-14 8-20 14-18 3-9 14-12 20-6 6-6 18-3 20 6 7-1 10 8 6 18z" fill="#fffdf5" stroke="#e6dcc0" stroke-width="1.5"/><rect x="28" y="56" width="64" height="128" rx="10" fill="#c9cdd2"/><rect x="28" y="56" width="64" height="12" rx="5" fill="#9aa0a6"/><rect x="28" y="96" width="64" height="46" fill="#b3202a"/><text x="60" y="124" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-size="17" font-weight="700">SHRED</text><rect x="28" y="170" width="64" height="14" rx="5" fill="#9aa0a6"/><rect class="tab" x="50" y="48" width="20" height="6" rx="3" fill="#7d838a"/></svg>';
 function snqArt(){return '<div class="snqwrap"><img class="snq" src="snq.webp" alt="Snoqueezy"></div>'}
-function cheers(d,n){if(document.querySelector('.cheers'))return;const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
+function cheers(d,n){const old=document.querySelector('.cheers');if(old)old.remove();const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
   o.innerHTML='<div class="cc">'+snqArt()+'<h3>Snoqueezy Shred Sesh Locked!</h3><p><b>'+esc(d===today?'Today':dow(d)+' '+md(d))+'</b><br>'+esc(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0])+' '+(n.length>1?'are':'is')+' going</p><button type="button">Let’s go</button></div>';
   document.body.appendChild(o);o.onclick=()=>o.remove();
   const lb=o.querySelector('button');if(lb)lb.onclick=e=>{e.stopPropagation();o.remove();const f=$('chatf'),c=$('chat'),t=(f&&!f.hidden?f:c);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});const i=f&&f.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(_){}},500)}}
-const GO_SEEN=[];
-function checkGo(){const today=localDate(new Date());const seen=GO_SEEN;
-  const c={};VOTES.forEach(v=>{c[v.day]=(c[v.day]||0)+1});
-  const nd=Object.keys(c).filter(d=>c[d]>=2&&d>=today&&seen.indexOf(d)<0).sort()[0];
-  if(nd){seen.push(nd);cheers(nd,VOTES.filter(v=>v.day===nd).map(v=>v.name))}}
+const GO_SEEN={};
+function goSig(a){return a.map(n=>String(n).toLowerCase()).sort().join('|')}
+function checkGo(){const today=localDate(new Date());const by={};VOTES.forEach(v=>{(by[v.day]=by[v.day]||[]).push(v.name)});
+  Object.keys(GO_SEEN).forEach(d=>{if(!by[d]||by[d].length<2)delete GO_SEEN[d]});
+  const nd=Object.keys(by).filter(d=>by[d].length>=2&&d>=today).sort().find(d=>GO_SEEN[d]!==goSig(by[d]));
+  if(nd){GO_SEEN[nd]=goSig(by[nd]);cheers(nd,by[nd])}}
+async function checkBuild(){try{const b=window.PS_STATIC&&PS_STATIC.build;if(!b||document.visibilityState==='hidden')return;
+  const t=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/build:(\d+)/);
+  if(m&&+m[1]>b){location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 
 function renderChat(){const el=$('chat'),f=$('chatf'),note=$('chatnote');if(!el)return;
   if(!VURL()){el.innerHTML='';f.hidden=true;note.textContent=STATIC?'Chat isn’t connected yet.':'Trip chat works on the public website, and here once the votes link is saved in the Public website box.';return}
-  f.hidden=false;note.textContent='Plan the day here. New messages show up within about 20 seconds.';
+  f.hidden=false;note.textContent='Plan the day here. New messages show up within a few seconds.';
   const near=el.scrollHeight-el.scrollTop-el.clientHeight<60,me=myName().toLowerCase();
   const CL=COMMENTS.filter(c=>{const t=Date.parse(c.t);return isNaN(t)||Date.now()-t<14*864e5});
   el.innerHTML=CL.length?CL.map(c=>{const t=new Date(c.t);return '<li'+(me&&c.name.toLowerCase()===me?' class="me"':'')+'><div class="cm">'+esc(c.name)+' · '+esc(isNaN(t)?'':t.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'}))+'</div>'+esc(c.text)+'</li>'}).join(''):'<li class="mute" style="border:0;background:none">No messages yet. Say which day works for you.</li>';
