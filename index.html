@@ -1070,14 +1070,15 @@ async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOT
   if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();
   try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}}
   catch(e){setAct('Your vote didn’t save. Try again.')}}
-function goBadge(vs){const c={};vs.forEach(v=>String(v.area||'').split(',').filter(Boolean).forEach(a=>{c[a]=(c[a]||0)+1}));const lead=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+function areasOf(s){s=String(s||'');const out=[];s.split(',').forEach(p=>{p=p.trim();if(!p)return;if(AC[p]){out.push(p);return}const low=p.toLowerCase();Object.keys(AC).forEach(k=>{if(low.indexOf(k.toLowerCase())>=0&&out.indexOf(k)<0)out.push(k)})});return out.slice(0,2)}
+function goBadge(vs){const c={};vs.forEach(v=>areasOf(v.area).forEach(a=>{c[a]=(c[a]||0)+1}));const lead=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
   return '<span class="gobadge">'+CANI+'Shred session locked · '+vs.length+' in'+(lead&&AREAS[lead]?' · '+esc(AREAS[lead].replace(/ \(.*\)/,'')):'')+'</span>'}
 function voteBlock(d,vs){if(!VURL())return '';const me=myName().toLowerCase(),mine=me&&vs.find(v=>v.name.toLowerCase()===me);let h='';
-  if(vs.length)h+='<div class="vn">'+vs.map(v=>'<span class="vt">'+CANI+esc(v.name)+String(v.area||'').split(',').filter(a=>AC[a]).map(a=>' <i class="dot" style="background:'+AC[a].c+';width:16px;height:16px;font-size:10px">'+AC[a].l+'</i>').join('')+'</span>').join('')+'</div>';
+  if(vs.length)h+='<div class="vn">'+vs.map(v=>'<span class="vt">'+CANI+esc(v.name)+'<span style="white-space:nowrap">'+areasOf(v.area).map(a=>' <i class="dot" style="background:'+AC[a].c+';width:16px;height:16px;font-size:10px">'+AC[a].l+'</i>').join('')+'</span></span>').join('')+'</div>';
   if(!mine){h+='<button type="button" class="vbtn" data-vday="'+d+'">'+CANI+'I’m in</button>';return h}
   const keys=snap&&snap.hours?Object.keys(AREAS).filter(k=>{const a=snap.hours.areas.find(x=>x.name===k),x=a&&a.days.find(y=>y.d===d);return x&&x.st==='OPEN'}):[];
   if(!EDITING.has(d)){h+='<div class="vlock"><span>'+CANI+'<b>Locked in</b></span><button type="button" class="vedit" data-vday="'+d+'">Edit</button></div>';return h}
-  h+='<div class="vedbox">'+(keys.length?'<div class="small mute">Pick up to two base areas</div><div class="vareas">'+keys.map(k=>'<button type="button" class="vab'+(String(mine.area||'').split(',').indexOf(k)>=0?' on':'')+'" data-vday="'+d+'" data-varea="'+k+'" style="background:'+AC[k].c+'" title="'+esc(AREAS[k])+'">'+AC[k].l+'</button>').join('')+'</div>':'<div class="small mute">No base areas are scheduled open yet.</div>')
+  h+='<div class="vedbox">'+(keys.length?'<div class="small mute">Pick up to two base areas</div><div class="vareas">'+keys.map(k=>'<button type="button" class="vab'+(areasOf(mine.area).indexOf(k)>=0?' on':'')+'" data-vday="'+d+'" data-varea="'+k+'" style="background:'+AC[k].c+'" title="'+esc(AREAS[k])+'">'+AC[k].l+'</button>').join('')+'</div>':'<div class="small mute">No base areas are scheduled open yet.</div>')
     +'<div class="vrow"><button type="button" class="vout" data-vday="'+d+'">I’m out</button><button type="button" class="vdone" data-vday="'+d+'">Done</button></div></div>';
   return h}
 function renderVme(){const el=$('vme');if(!el)return;
@@ -1088,7 +1089,7 @@ function askName(cb){let b=document.querySelector('.namebox');if(b)b.remove();b=
   document.body.appendChild(b);const i=b.querySelector('#vnm');i.value=myName();i.focus();b.querySelector('.vx').onclick=()=>b.remove();
   b.onsubmit=ev=>{ev.preventDefault();const v=i.value.trim().slice(0,30);if(!v)return;try{localStorage.setItem('ps_name',v)}catch(e){}b.remove();render();if(cb)cb()}}
 document.addEventListener('click',e=>{
-  const a=e.target.closest&&e.target.closest('.vab');if(a){const n=myName().toLowerCase(),cur=VOTES.find(v=>v.day===a.dataset.vday&&v.name.toLowerCase()===n);let l=String(cur&&cur.area||'').split(',').filter(Boolean);const k=a.dataset.varea;if(l.indexOf(k)>=0)l=l.filter(x=>x!==k);else{l.push(k);if(l.length>2)l.shift()}sendVote(a.dataset.vday,l.join(','),false);return}
+  const a=e.target.closest&&e.target.closest('.vab');if(a){const n=myName().toLowerCase(),cur=VOTES.find(v=>v.day===a.dataset.vday&&v.name.toLowerCase()===n);let l=areasOf(cur&&cur.area);const k=a.dataset.varea;if(l.indexOf(k)>=0)l=l.filter(x=>x!==k);else{l.push(k);if(l.length>2)l.shift()}sendVote(a.dataset.vday,l.join(','),false);return}
   const b=e.target.closest&&e.target.closest('.vbtn');if(b){const d=b.dataset.vday;const go=()=>{EDITING.add(d);sendVote(d,'',false)};myName()?go():askName(go);return}
   const ed=e.target.closest&&e.target.closest('.vedit');if(ed){EDITING.add(ed.dataset.vday);render();return}
   const dn=e.target.closest&&e.target.closest('.vdone');if(dn){EDITING.delete(dn.dataset.vday);render();return}
