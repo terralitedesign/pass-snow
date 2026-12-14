@@ -67,13 +67,13 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .tabs button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 10px;font:700 16px Barlow,sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
 .tabs button[data-tab=wx][aria-selected=true]{background:var(--snow);border-color:var(--snow)}
-body.tab-shred section.band:not(#chatsec){display:none!important}
+body.tab-shred section.band:not(#chatsec):not(#week){display:none!important}
 body:not(.tab-shred) #chatsec{display:none!important}
 body.tab-shred #chatsec{padding-top:16px!important}
 body.tab-shred footer{display:none!important}
 @media(max-width:600px){.tabs button{font-size:14px;padding:8px 6px}}
 </style>
-<nav class="tabs" role="tablist"><button type="button" role="tab" data-tab="wx" aria-selected="true">❄️ Weather</button><button type="button" role="tab" data-tab="shred" aria-selected="false">🍺 Snoqueezy’s Shred Sesh</button></nav>
+<nav class="tabs" role="tablist"><button type="button" role="tab" data-tab="shred" aria-selected="true">🍺 Snoqueezy’s Shred Sesh</button><button type="button" role="tab" data-tab="wx" aria-selected="false">❄️ Weather</button></nav>
 <style>
 .alerts{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
 .alerts li{border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px;color:#fff}
@@ -432,7 +432,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:"82757315"}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:"3222523261"}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -1189,9 +1189,9 @@ async function sendChat(){const i=$('chati'),t=i.value.trim().slice(0,500);if(!t
   catch(e){setAct('Your message didn’t send. Try again.')}}
 $('chatf').onsubmit=ev=>{ev.preventDefault();sendChat()};
 renderChat();
-function setTab(t){t=t==='shred'?'shred':'wx';document.body.classList.toggle('tab-shred',t==='shred');document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));try{localStorage.setItem('ps_tab',t)}catch(_){}if(location.hash!==(t==='shred'?'#shred':'')){try{history.replaceState(null,'',t==='shred'?'#shred':location.pathname+location.search)}catch(_){}}}
+function setTab(t){t=t==='shred'?'shred':'wx';document.body.classList.toggle('tab-shred',t==='shred');document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));try{localStorage.setItem('ps_tab',t)}catch(_){}try{history.replaceState(null,'',location.pathname+location.search+(t==='wx'?'#weather':''))}catch(_){}}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{setTab(b.dataset.tab);window.scrollTo(0,0)}));
-{let t0='wx';try{t0=location.hash==='#shred'?'shred':(localStorage.getItem('ps_tab')||'wx')}catch(_){}setTab(t0)}
+{let t0='shred';try{if(location.hash==='#weather')t0='wx'}catch(_){}setTab(t0)}
 const QR=['⏰ What time are we leaving?','🚗 Who’s driving?','🙋 I can drive','📍 Meet at the base lodge?','🅿️ Where are we parking?','🍺 Who’s bringing beer?','🌭 What food are we cooking?','🏃 Running late'];
 $('qr').innerHTML=QR.map(q=>'<button type="button">'+esc(q)+'</button>').join('');
 $('qr').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const i=$('chati');i.value=b.textContent.replace(/^\S+\s/,'');i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(_){}});
@@ -1209,7 +1209,9 @@ function bTier(v){return BTIERS.filter(t=>v>=t[0]).pop()[1]}
 function sIdx(h){const i=STARTS.findIndex(x=>x[0]===+h);return i<0?1:i}
 function lIdx(h){h=+h===21?23:+h;const i=LEAVES.findIndex(x=>x[0]===h);return i<0?4:i}
 function hasT(x){return x.s!==''&&x.s!=null&&x.l!==''&&x.l!=null&&!isNaN(+x.s)&&!isNaN(+x.l)&&+x.s>0&&+x.l>0}
-const TEH=['5:00 AM','5:30 AM','6:00 AM','6:30 AM','7:00 AM','7:30 AM','8:00 AM','8:30 AM','9:00 AM','9:30 AM','10:00 AM'],CARN='Tehaleh carpool';
+const CARN='Tehaleh carpool';
+function tehH(v){v=+v;if(isNaN(v))return 16;if(v<12)v=10+v;return Math.max(12,Math.min(28,v))}
+function tehT(v){v=tehH(v);const h=Math.floor(v/2),m=v%2?'30':'00';return (h%12||12)+':'+m+(h<12?' AM':' PM')}
 function pfmt(h){return h>=23?'close':(h%12||12)+(h<12?'a':'p')}
 function beerCan(v){const h=Math.round(98*Math.min(v,10)/10);return '<svg class="bcan" viewBox="0 0 78 130" aria-hidden="true"><defs><clipPath id="bcl"><rect x="9" y="16" width="60" height="104" rx="9"/></clipPath></defs><g clip-path="url(#bcl)"><rect class="bfill" x="0" y="'+(120-h)+'" width="78" height="'+h+'" fill="#f5b41a"/><rect class="bfoam" x="0" y="'+(114-h)+'" width="78" height="6" fill="#fff8e1" opacity="'+(v?1:0)+'"/></g><rect x="9" y="16" width="60" height="104" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 16 Q19 6 29 5 H49 Q59 6 61 16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="31" y="8" width="16" height="4" rx="2" fill="currentColor"/><line x1="9" y1="34" x2="69" y2="34" stroke="currentColor" stroke-width="1.5" opacity=".35"/><line x1="9" y1="104" x2="69" y2="104" stroke="currentColor" stroke-width="1.5" opacity=".35"/></svg>'}
 const NAGG='<svg class="ngauge" viewBox="0 0 110 66" aria-hidden="true"><defs><linearGradient id="nagg" x1="0" x2="1"><stop offset="0" stop-color="#2f9e5b"/><stop offset=".5" stop-color="#f5b41a"/><stop offset="1" stop-color="#c0392b"/></linearGradient></defs><path d="M10 60 A45 45 0 0 1 100 60" fill="none" stroke="url(#nagg)" stroke-width="12" stroke-linecap="round"/><line class="needle" x1="55" y1="60" x2="55" y2="22" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="55" cy="60" r="6" fill="currentColor"/></svg>';
@@ -1252,7 +1254,7 @@ function renderBeer(force){const el=$('beer');if(!el)return;if(!VURL()){el.inner
    +'<div class="prow2"><div class="pic">'+NAGG+'<div class="mute small">Nag-o-meter</div></div><div class="bmeta"><div class="blab">🙄 Wife is nagging, I need to get home by</div><div class="ptime plt"></div><div class="btier pll"></div><input class="pleave" type="range" min="0" max="9" step="1" value="'+lIdx(mine&&mine.l)+'" aria-label="Leave time"><div class="bticks"><span class="pred">12 PM</span><span>3</span><span>6 PM</span><span>10 PM</span><span class="pgreen">Free</span></div></div></div>'
    +'<label class="nsk"><input type="checkbox" class="pnight"'+(mine&&+mine.ns?' checked':'')+'> 🌙 I’m down for night skiing</label>'
    +'<div class="car"><div class="blab">🚗 Tehaleh carpool: who’s driving?</div><div class="cbtns">'+['Max','Connor'].map(n=>'<button type="button" class="cdrv'+(car&&car.k===n?' on':'')+'" data-d="'+n+'">'+n+' driving</button>').join('')+'</div>'
-   +'<div class="blab" style="margin-top:8px">Leaving Tehaleh at</div><div class="ptime ctime"></div><input class="cleave" type="range" min="0" max="10" step="1" value="'+(car&&car.s!==''&&car.s!=null&&!isNaN(+car.s)?Math.min(10,+car.s):3)+'" aria-label="Leaving Tehaleh at"><div class="bticks"><span>5 AM</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10 AM</span></div><div class="cnote mute small">'+(car&&car.k?esc(car.k)+' is driving'+(car.s!==''&&car.s!=null?', leaving Tehaleh at '+TEH[Math.min(10,+car.s)]:''):'Nobody’s picked a driver yet')+'</div></div>'
+   +'<div class="blab" style="margin-top:8px">Leaving Tehaleh at</div><div class="ptime ctime"></div><input class="cleave" type="range" min="12" max="28" step="1" value="'+(car&&car.s!==''&&car.s!=null?tehH(car.s):16)+'" aria-label="Leaving Tehaleh at"><div class="bticks"><span>6 AM</span><span>8</span><span>10</span><span>12 PM</span><span>2 PM</span></div><div class="cnote mute small">'+(car&&car.k?esc(car.k)+' is driving'+(car.s!==''&&car.s!=null?', leaving Tehaleh at '+tehT(car.s):''):'Nobody’s picked a driver yet')+'</div></div>'
    +'<div class="ptl"><div class="bmh" style="font-size:20px">🎿 Crew ski window</div>'+timeline(all,me)+(all.some(x=>+x.ns)?'<div class="nsl">🌙 Night crew: '+all.filter(x=>+x.ns).map(x=>esc(x.name)).join(', ')+'</div>':'')+'</div></div>';
   beerTotals();planPaint();carPaint();
   el.querySelectorAll('.sesh').forEach(b=>b.addEventListener('click',()=>{SESH_SEL=b.dataset.day;BEER_KEY='';renderBeer(true)}));
@@ -1265,10 +1267,10 @@ function renderBeer(force){const el=$('beer');if(!el)return;if(!VURL()){el.inner
   el.querySelector('.pnight').addEventListener('change',savePlan);
   el.querySelectorAll('.pstart,.pleave').forEach(r=>{drag(r);r.addEventListener('input',planPaint);r.addEventListener('change',savePlan)});
   el.querySelector('.bsave').addEventListener('click',saveBeer);el.querySelector('.bkind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBeer();e.target.blur()}})}
-function carPaint(){const el=$('beer'),c=el.querySelector('.cleave');if(c)el.querySelector('.ctime').textContent=TEH[+c.value]}
+function carPaint(){const el=$('beer'),c=el.querySelector('.cleave');if(c)el.querySelector('.ctime').textContent=tehT(c.value)}
 async function delBeer(d,name){BEERS=BEERS.filter(x=>!(x.day===d&&x.name===name));BEER_KEY='';renderBeer(true);
   try{const j=await voteCall('action=beerdel&day='+d+'&name='+encodeURIComponent(name));if(j&&Array.isArray(j.beers)){BEERS=j.beers;LAST_B=JSON.stringify(j.beers);BEER_KEY='';renderBeer()}}catch(e){setAct('That didn’t save. Try again.')}}
-async function sendCar(d,patch){const i=BEERS.findIndex(x=>x.day===d&&x.name===CARN),o=Object.assign({day:d,name:CARN,n:0,b:0,k:'',s:3,l:''},i>=0?BEERS[i]:{},patch);if(o.s===''||o.s==null)o.s=3;if(i>=0)BEERS[i]=o;else BEERS.push(o);BEER_KEY='';renderBeer(true);
+async function sendCar(d,patch){const i=BEERS.findIndex(x=>x.day===d&&x.name===CARN),o=Object.assign({day:d,name:CARN,n:0,b:0,k:'',s:16,l:''},i>=0?BEERS[i]:{},patch);if(o.s===''||o.s==null)o.s=16;o.s=tehH(o.s);if(i>=0)BEERS[i]=o;else BEERS.push(o);BEER_KEY='';renderBeer(true);
   try{const j=await voteCall('action=beer&day='+d+'&name='+encodeURIComponent(CARN)+'&n=0&b=0&k='+encodeURIComponent(o.k||'')+'&s='+o.s+'&l=');if(j&&Array.isArray(j.beers)){BEERS=j.beers;LAST_B=JSON.stringify(j.beers);BEER_KEY='';renderBeer()}}
   catch(e){setAct('That didn’t save. Try again.')}}
 async function sendPlan(d,patch){const nm=myName();if(!nm){askName(()=>sendPlan(d,patch));return}
