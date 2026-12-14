@@ -330,6 +330,7 @@ svg text{font:12px Barlow,sans-serif;fill:var(--mute)}svg .v{fill:var(--ink);fon
 .wd .nwsr{font-size:13px;font-weight:600;color:var(--mute)}
 .wd .tmp{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:600;margin-top:6px;line-height:1.1}.wd .tmp .lo{color:var(--mute)}
 .wd .slv{font-size:15px;font-weight:600;margin-top:2px}
+.slv .sl2{font-size:15px}
 </style>
 
 
@@ -380,7 +381,7 @@ footer{border-top:1px solid var(--line)}
   <p id="snotel"></p>
 </footer>
 
-<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:1797274478878}</script>
+<script>window.PS_STATIC={data:"https://raw.githubusercontent.com/terralitedesign/pass-snow/data/data.json",votes:"https://script.google.com/macros/s/AKfycbw3AA3Y1bZSZovjpVsMppd8kYPA8GYliArGZFOcQcgi7uDto-KHD8YdfxIOImvkn4in/exec",build:1797274632506}</script>
 <script id="app">
 {
 const RES={hyak:{name:'Hyak',ft:2800,lat:47.3935,lon:-121.3895},alpental:{name:'Alpental',ft:3000,lat:47.4436,lon:-121.4270}};
@@ -425,10 +426,10 @@ function processModel(j){
     const cc=h.cloud_cover?h.cloud_cover[i]:null,hh=+t.slice(11,13);if(cc!=null&&hh>=9&&hh<=16){o.cs=(o.cs||0)+cc;o.cn=(o.cn||0)+1}
     const ws=h.wind_speed_10m?h.wind_speed_10m[i]:null,wg=h.wind_gusts_10m?h.wind_gusts_10m[i]:null;if(ws!=null)o.w=Math.max(o.w||0,ws);if(wg!=null)o.g=Math.max(o.g||0,wg);
     o.s+=s;o.p+=P/25.4;o.r+=rain;o.tx=Math.max(o.tx,tf);o.tn=Math.min(o.tn,tf);o.n++;
-    if(fz!=null)o.fz=o.fz==null?fz*3.281:Math.min(o.fz,fz*3.281);
+    if(fz!=null){o.fz=o.fz==null?fz*3.281:Math.min(o.fz,fz*3.281);const pk=(hh>=6&&hh<18)?'D':'N';o['f'+pk]=(o['f'+pk]||0)+fz*3.281;o['n'+pk]=(o['n'+pk]||0)+1}
     if(i0>=0&&i>=i0-24&&i<i0+72){hr.t.push(t);hr.s.push(r2(s));hr.r.push(r2(rain));hr.T.push(r2(tf));hr.fz.push(fz==null?null:Math.round(fz*3.281))}
   });
-  for(const d in days){const o=days[d];if(o.n<20){delete days[d];continue}o.cc=o.cn?Math.round(o.cs/o.cn):null;delete o.cs;delete o.cn;for(const k of['s','p','r','tx','tn','fz','w','g'])o[k]=r2(o[k]);delete o.n}
+  for(const d in days){const o=days[d];if(o.n<20){delete days[d];continue}o.cc=o.cn?Math.round(o.cs/o.cn):null;delete o.cs;delete o.cn;o.fzd=o.nD?Math.round(o.fD/o.nD):null;o.fzn=o.nN?Math.round(o.fN/o.nN):null;delete o.fD;delete o.nD;delete o.fN;delete o.nN;for(const k of['s','p','r','tx','tn','fz','w','g'])o[k]=r2(o[k]);delete o.n}
   return {days,hr};
 }
 function processNWS(j){
@@ -745,17 +746,18 @@ function rainNote(hb){
   const big=runs.some(x=>x.r>=0.25);el.className='rainnote'+(big?'':' soft');el.hidden=false;
   el.innerHTML='<b>'+(big?'Rain forecast':'Light rain only')+':</b> '+runs.slice(0,4).map(x=>esc(f(x.a)+(x.b!==x.a?'–'+f(x.b):'')+', '+(rainCat(x.r)||{l:'Light rain'}).l.toLowerCase()+', about '+f1(x.r)+' in')).join('; ');
 }
+function slFt(f){return (Math.max(0,Math.round((f-1000)/100)*100)).toLocaleString()+' ft'}
 function renderWeek(today,w){
   const rd=snap.res[resort];let h='';
-  for(let i=0;i<7;i++){const d=addDays(today,i),x=dayBlend(resort,d,w,today);let tx=0,tn=0,fz=0,nt=0,nf=0,ws=0,wg=0,nw=0,cc=0,nc=0;
-    for(const m of MODELS){const v=rd.m[m.k]&&rd.m[m.k][d];if(!v||v.tx==null)continue;tx+=v.tx;tn+=v.tn;nt++;if(v.fz!=null){fz+=v.fz;nf++}if(v.w!=null){ws+=v.w;wg+=(v.g!=null?v.g:v.w);nw++}if(v.cc!=null){cc+=v.cc;nc++}}
+  for(let i=0;i<7;i++){const d=addDays(today,i),x=dayBlend(resort,d,w,today);let tx=0,tn=0,fz=0,nt=0,nf=0,fd=0,nd2=0,fn=0,nn=0,ws=0,wg=0,nw=0,cc=0,nc=0;
+    for(const m of MODELS){const v=rd.m[m.k]&&rd.m[m.k][d];if(!v||v.tx==null)continue;tx+=v.tx;tn+=v.tn;nt++;if(v.fz!=null){fz+=v.fz;nf++}if(v.fzd!=null){fd+=v.fzd;nd2++}if(v.fzn!=null){fn+=v.fzn;nn++}if(v.w!=null){ws+=v.w;wg+=(v.g!=null?v.g:v.w);nw++}if(v.cc!=null){cc+=v.cc;nc++}}
     const s=x?x.s:0,r=x?x.r:0,rc=rainCat(r),wet=!!rc,wc=nw?windCat(ws/nw,wg/nw):null;
     const pv=dayBlend(resort,addDays(today,i-1),w,today),fresh=(pv?pv.s:0)*0.6+s*0.6,cloud=nc?cc/nc:null,sunny=cloud!=null&&cloud<40&&r<0.05&&s<0.2;
     const heavy=rc&&rc.k==='heavy',windy=wc&&wc.k==='intense',good=!heavy&&!windy&&(fresh>=4||sunny);
     const bcls=heavy?' wet':windy?' windy':good?(fresh>=4?' good pow':' good'):'',tag=good?(fresh>=4?'Powder day':'Bluebird Day'):'';
-    const vs=VOTES.filter(v=>v.day===d),go=vs.length>=2;
+    const vs=VOTES.filter(v=>v.day===d),go=!!lockOf(vs);
     const word=s>=6?'Big snow':s>=1?'Snow':s>=0.2?'Flurries':wet?'Rain':'Dry';
-    h+='<div class="wd'+bcls+(go?' go':'')+'">'+(go?goBadge(vs):'')+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nf?'<div class="slv">Snow level '+(Math.max(0,Math.round((fz/nf-1000)/100)*100)).toLocaleString()+' ft</div>':'')+areaDots(d)+voteBlock(d,vs)+'</div>'}
+    h+='<div class="wd'+bcls+(go?' go':'')+'">'+(go?goBadge(vs):'')+(tag?(tag==='Powder day'?'<span class="gtag pow">'+FLAKE+'Powder day</span>':'<span class="gtag sun"><svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Bluebird Day'+BIRD+'</span>'):'')+'<div class="dn">'+(i===0?'Today':esc(dow(d)))+' <span class="sm">'+esc(md(d))+'</span></div><div class="num">'+FLAKE+f1(s)+'<small>in</small></div>'+nwsLine(d)+'<div class="wx">'+word+'</div>'+skyLine(cloud)+(rc?'<div class="rn '+rc.k+'">'+rc.l+' · '+f1(r)+' in</div>':'')+(wc?'<div><span class="wbad '+wc.k+'">'+wc.l+' · gusts '+Math.round(wg/nw)+' mph</span></div>':'')+'<div class="tmp">'+(nt?'<span class="hi">'+Math.round(tx/nt)+'°</span> <span class="lo">/ '+Math.round(tn/nt)+'°</span>':'')+'</div>'+(nd2&&nn?'<div class="slv">Snow level<br><span class="sl2">Day '+slFt(fd/nd2)+'</span><br><span class="sl2">Night '+slFt(fn/nn)+'</span></div>':nf?'<div class="slv">Snow level '+slFt(fz/nf)+'</div>':'')+areaDots(d)+voteBlock(d,vs)+'</div>'}
   $('wk').innerHTML=h;renderVme();
 }
 let resortRep=null;try{const c=localStorage.getItem('ps_rep');if(c)resortRep=JSON.parse(c)}catch(e){}
@@ -1065,14 +1067,19 @@ async function voteCall(qs){const u=VURL();if(!u)return null;const url=u+(u.inde
   if(STATIC){const r=await fetch(url);return r.json()}
   if(D&&D.childProcess){const tmp=await D.os.tmpdir(),f=tmp+'/passsnow_votes.json';const r=await D.childProcess.exec('curl -sL --max-time 30 -o "'+f+'" "'+url+'"',{timeout:40000});if(r.code!==0)throw new Error('curl '+r.code);return JSON.parse(await D.fs.readFile(f,'utf8'))}
   return null}
-async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;if(snap)render();checkGo()}}catch(e){console.error('votes',e)}}
+async function loadVotes(){if(document.visibilityState==='hidden'&&VOTES.length+COMMENTS.length)return;try{const j=await voteCall('action=list');if(j&&Array.isArray(j.comments)){const cs=JSON.stringify(j.comments);if(cs!==LAST_C){LAST_C=cs;COMMENTS=j.comments;renderChat()}}if(j&&Array.isArray(j.votes)){const vs=JSON.stringify(j.votes);if(vs!==LAST_V){LAST_V=vs;VOTES=j.votes;if(snap)render()}checkGo()}}catch(e){console.error('votes',e)}}
+var LAST_V='',LAST_C='';
 async function sendVote(d,area,remove){const n=myName();if(!n)return;const i=VOTES.findIndex(v=>v.day===d&&v.name.toLowerCase()===n.toLowerCase());
   if(remove){if(i>=0)VOTES.splice(i,1)}else if(i>=0)VOTES[i]=Object.assign({},VOTES[i],{area});else VOTES.push({day:d,name:n,area:area||''});render();checkGo();
   try{const j=await voteCall('action='+(remove?'remove':'set')+'&day='+d+'&name='+encodeURIComponent(n)+'&area='+encodeURIComponent(area||''));if(j&&Array.isArray(j.comments)){COMMENTS=j.comments;renderChat()}if(j&&Array.isArray(j.votes)){VOTES=j.votes;render();checkGo()}else{loadVotes()}}
   catch(e){setAct('Your vote didn’t save. Try again.')}}
 function areasOf(s){s=String(s||'');const out=[];s.split(',').forEach(p=>{p=p.trim();if(!p)return;if(AC[p]){out.push(p);return}const low=p.toLowerCase();Object.keys(AC).forEach(k=>{if(low.indexOf(k.toLowerCase())>=0&&out.indexOf(k)<0)out.push(k)})});return out.slice(0,2)}
-function goBadge(vs){const c={};vs.forEach(v=>areasOf(v.area).forEach(a=>{c[a]=(c[a]||0)+1}));const lead=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
-  return '<span class="gobadge">'+CANI+'Shred session locked · '+vs.length+' in'+(lead&&AREAS[lead]?' · '+esc(AREAS[lead].replace(/ \(.*\)/,'')):'')+'</span>'}
+function lockOf(vs){const c={};vs.forEach(v=>areasOf(v.area).forEach(a=>{(c[a]=c[a]||[]).push(v.name)}));
+  const k=Object.keys(c).filter(a=>c[a].length>=2).sort((a,b)=>c[b].length-c[a].length)[0];if(k)return {area:k,names:c[k]};
+  const d=vs[0]&&vs[0].day,open=d&&snap&&snap.hours&&snap.hours.areas.some(x=>x.days.some(y=>y.d===d&&y.st==='OPEN'));return vs.length>=2&&!open?{area:'',names:vs.map(v=>v.name)}:null}
+function areaName(k){return AREAS[k]?AREAS[k].replace(/ \(.*\)/,''):k}
+function goBadge(vs){const L=lockOf(vs);if(!L)return '';
+  return '<span class="gobadge">'+CANI+'Shred Sesh Locked · '+L.names.length+' in'+(L.area?' · '+esc(areaName(L.area)):'')+'</span>'}
 function voteBlock(d,vs){if(!VURL())return '';const me=myName().toLowerCase(),mine=me&&vs.find(v=>v.name.toLowerCase()===me);let h='';
   if(vs.length)h+='<div class="vn">'+vs.map(v=>'<span class="vt">'+CANI+esc(v.name)+'<span style="white-space:nowrap">'+areasOf(v.area).map(a=>' <i class="dot" style="background:'+AC[a].c+';width:16px;height:16px;font-size:10px">'+AC[a].l+'</i>').join('')+'</span></span>').join('')+'</div>';
   if(!mine){h+='<button type="button" class="vbtn" data-vday="'+d+'">'+CANI+'I’m in</button>';return h}
@@ -1092,25 +1099,26 @@ document.addEventListener('click',e=>{
   const a=e.target.closest&&e.target.closest('.vab');if(a){const n=myName().toLowerCase(),cur=VOTES.find(v=>v.day===a.dataset.vday&&v.name.toLowerCase()===n);let l=areasOf(cur&&cur.area);const k=a.dataset.varea;if(l.indexOf(k)>=0)l=l.filter(x=>x!==k);else{l.push(k);if(l.length>2)l.shift()}sendVote(a.dataset.vday,l.join(','),false);return}
   const b=e.target.closest&&e.target.closest('.vbtn');if(b){const d=b.dataset.vday;const go=()=>{EDITING.add(d);sendVote(d,'',false)};myName()?go():askName(go);return}
   const ed=e.target.closest&&e.target.closest('.vedit');if(ed){EDITING.add(ed.dataset.vday);render();return}
-  const dn=e.target.closest&&e.target.closest('.vdone');if(dn){EDITING.delete(dn.dataset.vday);render();return}
+  const dn=e.target.closest&&e.target.closest('.vdone');if(dn){EDITING.delete(dn.dataset.vday);render();checkGo();return}
   const ou=e.target.closest&&e.target.closest('.vout');if(ou){EDITING.delete(ou.dataset.vday);sendVote(ou.dataset.vday,'',true);return}
   if(e.target.closest&&e.target.closest('.vchg')){e.preventDefault();askName()}});
 
 const CAN='<svg class="can" viewBox="0 0 120 200" aria-hidden="true"><g fill="#fff" stroke="#d9dde2" stroke-width="1.5"><circle class="b" cx="48" cy="40" r="7"/><circle class="b" cx="64" cy="34" r="9"/><circle class="b" cx="78" cy="42" r="6"/><circle class="b" cx="56" cy="30" r="5"/><circle class="b" cx="72" cy="26" r="6"/></g><path class="cap" d="M30 58c0-14 8-20 14-18 3-9 14-12 20-6 6-6 18-3 20 6 7-1 10 8 6 18z" fill="#fffdf5" stroke="#e6dcc0" stroke-width="1.5"/><rect x="28" y="56" width="64" height="128" rx="10" fill="#c9cdd2"/><rect x="28" y="56" width="64" height="12" rx="5" fill="#9aa0a6"/><rect x="28" y="96" width="64" height="46" fill="#b3202a"/><text x="60" y="124" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-size="17" font-weight="700">SHRED</text><rect x="28" y="170" width="64" height="14" rx="5" fill="#9aa0a6"/><rect class="tab" x="50" y="48" width="20" height="6" rx="3" fill="#7d838a"/></svg>';
 function snqArt(){return '<div class="snqwrap"><img class="snq" src="snq.webp" alt="Snoqueezy"></div>'}
-function cheers(d,n){const old=document.querySelector('.cheers');if(old)old.remove();const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
-  o.innerHTML='<div class="cc">'+snqArt()+'<h3>Snoqueezy Shred Sesh Locked!</h3><p><b>'+esc(d===today?'Today':dow(d)+' '+md(d))+'</b><br>'+esc(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0])+' '+(n.length>1?'are':'is')+' going</p><button type="button">Let’s go</button></div>';
+function cheers(d,n,ar){const old=document.querySelector('.cheers');if(old)old.remove();const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
+  o.innerHTML='<div class="cc">'+snqArt()+'<h3>Snoqueezy Shred Sesh Locked!</h3><p><b>'+esc((d===today?'Today':dow(d)+' '+md(d))+(ar?' at '+areaName(ar):''))+'</b><br>'+esc(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0])+' '+(n.length>1?'are':'is')+' going</p><button type="button">Let’s go</button></div>';
   document.body.appendChild(o);o.onclick=()=>o.remove();
   const lb=o.querySelector('button');if(lb)lb.onclick=e=>{e.stopPropagation();o.remove();const f=$('chatf'),c=$('chat'),t=(f&&!f.hidden?f:c);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});const i=f&&f.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(_){}},500)}}
 const GO_SEEN={};
 function goSig(a){return a.map(n=>String(n).toLowerCase()).sort().join('|')}
-function checkGo(){const today=localDate(new Date());const by={};VOTES.forEach(v=>{(by[v.day]=by[v.day]||[]).push(v.name)});
-  Object.keys(GO_SEEN).forEach(d=>{if(!by[d]||by[d].length<2)delete GO_SEEN[d]});
-  const nd=Object.keys(by).filter(d=>by[d].length>=2&&d>=today).sort().find(d=>GO_SEEN[d]!==goSig(by[d]));
-  if(nd){GO_SEEN[nd]=goSig(by[nd]);cheers(nd,by[nd])}}
+function checkGo(){const today=localDate(new Date());const L={};
+  [...new Set(VOTES.map(v=>v.day))].forEach(d=>{const x=lockOf(VOTES.filter(v=>v.day===d));if(x)L[d]=x});
+  Object.keys(GO_SEEN).forEach(d=>{if(!L[d])delete GO_SEEN[d]});
+  const nd=Object.keys(L).filter(d=>d>=today&&!EDITING.has(d)).sort().find(d=>GO_SEEN[d]!==L[d].area+':'+goSig(L[d].names));
+  if(nd){GO_SEEN[nd]=L[nd].area+':'+goSig(L[nd].names);cheers(nd,L[nd].names,L[nd].area)}}
 async function checkBuild(){try{const b=window.PS_STATIC&&PS_STATIC.build;if(!b||document.visibilityState==='hidden')return;
   const t=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/build:(\d+)/);
-  if(m&&+m[1]>b){location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
+  if(m&&+m[1]>b){let k='ps_rl_'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(_){return}location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 
 function renderChat(){const el=$('chat'),f=$('chatf'),note=$('chatnote');if(!el)return;
   if(!VURL()){el.innerHTML='';f.hidden=true;note.textContent=STATIC?'Chat isn’t connected yet.':'Trip chat works on the public website, and here once the votes link is saved in the Public website box.';return}
