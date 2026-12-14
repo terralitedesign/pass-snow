@@ -1100,11 +1100,13 @@ const CAN='<svg class="can" viewBox="0 0 120 200" aria-hidden="true"><g fill="#f
 function snqArt(){return '<div class="snqwrap"><img class="snq" src="snq.webp" alt="Snoqueezy"></div>'}
 function cheers(d,n){if(document.querySelector('.cheers'))return;const today=localDate(new Date()),o=document.createElement('div');o.className='cheers';
   o.innerHTML='<div class="cc">'+snqArt()+'<h3>Snoqueezy Shred Sesh Locked!</h3><p><b>'+esc(d===today?'Today':dow(d)+' '+md(d))+'</b><br>'+esc(n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0])+' '+(n.length>1?'are':'is')+' going</p><button type="button">Let’s go</button></div>';
-  document.body.appendChild(o);o.onclick=()=>o.remove();setTimeout(()=>o.remove(),7000)}
-function checkGo(){const today=localDate(new Date());let seen=[];try{seen=JSON.parse(localStorage.getItem('ps_gone')||'[]')}catch(e){}
+  document.body.appendChild(o);o.onclick=()=>o.remove();
+  const lb=o.querySelector('button');if(lb)lb.onclick=e=>{e.stopPropagation();o.remove();const f=$('chatf'),c=$('chat'),t=(f&&!f.hidden?f:c);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});const i=f&&f.querySelector('input,textarea');if(i)setTimeout(()=>{try{i.focus({preventScroll:true})}catch(_){}},500)}}
+const GO_SEEN=[];
+function checkGo(){const today=localDate(new Date());const seen=GO_SEEN;
   const c={};VOTES.forEach(v=>{c[v.day]=(c[v.day]||0)+1});
   const nd=Object.keys(c).filter(d=>c[d]>=2&&d>=today&&seen.indexOf(d)<0).sort()[0];
-  if(nd){seen.push(nd);try{localStorage.setItem('ps_gone',JSON.stringify(seen.slice(-40)))}catch(e){}cheers(nd,VOTES.filter(v=>v.day===nd).map(v=>v.name))}}
+  if(nd){seen.push(nd);cheers(nd,VOTES.filter(v=>v.day===nd).map(v=>v.name))}}
 
 function renderChat(){const el=$('chat'),f=$('chatf'),note=$('chatnote');if(!el)return;
   if(!VURL()){el.innerHTML='';f.hidden=true;note.textContent=STATIC?'Chat isn’t connected yet.':'Trip chat works on the public website, and here once the votes link is saved in the Public website box.';return}
